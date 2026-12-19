@@ -1,0 +1,33 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+- Application exception hierarchy rooted at `DicomInspectorError`.
+- Logging configuration with sensitive-value redaction safety net.
+- Synthetic DICOM dataset factories for tests and pydicom round-trip smoke tests.
+- `dicom-inspector check` command reporting runtime dependency availability.
+- `docs/SECURITY_AND_PRIVACY.md` and `docs/TEST_STRATEGY.md`.
+- Architecture decision records for the target design in `docs/`.
+
+### Changed
+- Renamed package `my_project` to `dicom_inspector`; project metadata, scripts, Docker, dev container and CI now use the real project names.
+- Rewrote the README as project documentation; template quick-start material removed.
+- Development dependencies declared once in a PEP 735 `dev` group; `uv.lock` tracked and hashed pins exported to `requirements*.txt`.
+- Docker runtime switched to Python 3.12 and installs from the lock; runtime image is headless only.
+
+### Removed
+- Template greeting demo and its tests.
+
+## 0.1.0 — template baseline
+
+The repository started from a private Python project template by Abbas Endari
+(modern Python project template with uv, Ruff, mypy, pytest, Docker/GHCR,
+CodeQL, dev container and pre-commit). No feature release of DICOM
+Workstation Inspector has been made yet; version numbers in packaging files
+remain at the template's `0.1.0` until the first release.

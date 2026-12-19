@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  lint:
+    name: Lint & Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Install locked dev environment
+        run: uv sync --locked --python 3.13
+
+      - name: Run Ruff linter
+        run: .venv/bin/ruff check src/ tests/
+
+      - name: Run Ruff formatter check
+        run: .venv/bin/ruff format --check src/ tests/
+
+      - name: Run Mypy
+        run: .venv/bin/mypy src/
+
+  test:
+    name: Test (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    needs: lint
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Install project with dev dependencies (locked)
+        run: uv sync --locked --python ${{ matrix.python-version }}
+
+      - name: Run tests with coverage
+        run: .venv/bin/pytest --cov=dicom_inspector --cov-report=xml --cov-report=term-missing
+
+      - name: Smoke-test the CLI entry point
+        run: |
+          .venv/bin/dicom-inspector --version
+          .venv/bin/dicom-inspector check
+
+      - name: Upload coverage to Codecov
+        if: matrix.python-version == '3.13'
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false

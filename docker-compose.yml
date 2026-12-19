@@ -1,0 +1,30 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    image: dicom-inspector:local
+    container_name: dicom-inspector
+    environment:
+      - PYTHONUNBUFFERED=1
+    # Run once and exit (CLI environment check by default). Override the
+    # command to run another CLI subcommand, e.g. `docker compose run app --version`.
+    restart: "no"
+
+  # Run the test suite inside a container (useful for CI parity)
+  test:
+    build:
+      context: .
+      dockerfile: .devcontainer/Dockerfile
+    volumes:
+      - .:/workspace:cached
+    working_dir: /workspace
+    # Keep the container's venv out of the bind-mounted repository so it never
+    # overwrites the host .venv with Linux binaries.
+    environment:
+      - UV_PROJECT_ENVIRONMENT=/tmp/dicom-inspector-venv
+    command: >
+      bash -c "uv sync --locked && /tmp/dicom-inspector-venv/bin/pytest --cov=dicom_inspector --cov-report=term-missing"
+    profiles:
+      - test
