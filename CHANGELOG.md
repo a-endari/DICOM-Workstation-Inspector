@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Phase 3 standards-traceable validation: immutable rule/finding/report models, DICOM 2026e provenance, profile registry, isolated deterministic engine, base Part 10/lexical/pixel-consistency rules, and scoped CT/MR/Secondary Capture Image Storage profiles. Validation reports findings only, never a blanket compliance verdict.
+- `ValidationError` for validation of input that cannot be loaded; `docs/VALIDATION_RULES.md` records the implemented rule set, sources and limitations.
 - Phase 2 core DICOM processing: frozen domain models (`DicomFile`, `DicomElement`, `FileStatus`, `MetadataGroup`), metadata-only Part 10 loader with typed outcomes, recursive metadata flattening/grouping/search, privacy sensitivity taxonomy and masking helper, and a deterministic SHA-256 deduplicating importer with progress and cancellation.
 - Loader keeps large values deferred and never reads pixel data; Explicit/Implicit Little Endian and Explicit VR Big Endian synthetic files are covered by tests, including no-extension files and mixed-folder imports.
 - Application exception hierarchy rooted at `DicomInspectorError`.

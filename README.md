@@ -4,12 +4,14 @@ A desktop application for inspecting, validating and reporting on DICOM
 medical imaging files for **educational, technical, development and
 quality-assurance** purposes.
 
-> **Status: Phase 2 — Core DICOM processing (library only).**
-> `dicom_inspector.core` can load DICOM Part 10 files, flatten their metadata,
-> search and group elements, classify privacy sensitivity, and import folders
-> deterministically with hashing, duplicate detection, progress and
-> cancellation. Validation, pixel viewing, reports, history, networking and the
-> desktop GUI are **not implemented yet**. The only CLI command is `check`.
+> **Status: Phase 3 — Validation engine (library only).**
+> `dicom_inspector.core` loads DICOM Part 10 files, flattens/search/group metadata,
+> classifies privacy, and imports folders with hashing and duplicate detection.
+> `dicom_inspector.validation` adds a standards-traceable, configurable, headless
+> validation engine with base rules plus scoped CT, MR and Secondary Capture
+> profiles (findings only, never a blanket compliance verdict). Pixel viewing,
+> reports, history, networking and the desktop GUI are **not implemented yet**.
+> The only CLI command remains `check`.
 
 > **Not a medical device.** This software is not a diagnostic workstation, is
 > not cleared or certified for clinical use, and must not be used for
@@ -33,9 +35,9 @@ quality-assurance** purposes.
 | Immutable models (`core/models.py`) | Yes |
 | Metadata flattening, grouping, search, masking taxonomy (`core/metadata.py`, `core/privacy.py`) | Yes |
 | Deterministic folder importer with SHA-256 duplicates, progress, cancel | Yes |
-| A CLI to inspect or import files | No — planned for a later phase |
+| A CLI to inspect, import or validate files | No — planned for a later phase |
 | Coded character set helpers | No — planned Phase 3/4 |
-| IOD-aware validation rules | No — planned Phase 3 |
+| Standards-traceable validation engine with CT/MR/SC profiles | Yes — library only; see [validation rules](docs/VALIDATION_RULES.md) |
 | Pixel data viewing | No — planned Phase 4/5 |
 | Desktop GUI | No — planned Phase 6 |
 | Local history database, reports, optional networking | No — planned Phases 5, 7 |
@@ -143,6 +145,14 @@ src/dicom_inspector/
 │   ├── metadata.py        # flatten, group, search, format
 │   ├── privacy.py         # sensitivity classes and masking helper
 │   └── importer.py        # deterministic scan, hashes, progress, cancel
+├── validation/
+│   ├── models.py          # Finding, RuleDefinition, ValidationReport, Profile
+│   ├── standards.py       # DICOM 2026e provenance
+│   ├── registry.py        # rules and profile selection
+│   ├── engine.py          # isolated deterministic execution
+│   ├── rules_base.py      # Part 10, lexical, pixel consistency
+│   ├── rules_profiles.py  # CT, MR, Secondary Capture profiles
+│   └── __init__.py        # validate_dataset, validate_file
 └── utils/
     ├── __init__.py
     └── logging_config.py  # logging setup + SensitiveValueFilter
@@ -219,11 +229,11 @@ performed). Treat the first container build as untested until CI has built it.
 ## Testing
 
 ```bash
-.venv/bin/pytest                          # 119 tests, strict markers
+.venv/bin/pytest                          # 260 tests at the Phase 3 checkpoint, strict markers
 .venv/bin/pytest --cov=dicom_inspector    # branch coverage, threshold 80%
 ```
 
-Phase 2 adds tests for loader outcomes (valid/not DICOM/unreadable/parse
+Phase 3 adds `tests/test_validation.py` (140 cases): every grouped mandatory attribute, Type 2 empty handling, Type 3 absence, conditional predicates, lexical boundaries, profile/rule configuration, deterministic ordering and isolated rule errors. Phase 2 adds tests for loader outcomes (valid/not DICOM/unreadable/parse
 error/too large), Explicit and Implicit VR Little Endian and Explicit VR Big
 Endian synthetic files, extension-agnostic imports, metadata flattening with
 nested sequences, multivalues, search/grouping, privacy classification,
@@ -267,6 +277,7 @@ SHA-256 deduplication, progress, cancellation and size limits. See
 - [Architecture](docs/ARCHITECTURE.md) — target layered design
 - [Project plan](docs/PROJECT_PLAN.md) — baseline findings and phase scope
 - [Development roadmap](docs/DEVELOPMENT_ROADMAP.md) — Phases 0–8
+- [Validation rules and limitations](docs/VALIDATION_RULES.md)
 - [Security and privacy](docs/SECURITY_AND_PRIVACY.md)
 - [Test strategy](docs/TEST_STRATEGY.md)
 - [Changelog](CHANGELOG.md)

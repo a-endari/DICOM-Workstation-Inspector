@@ -7,7 +7,7 @@ Status legend: **Done** · **Next** (awaits approval to start) · **Planned** ·
 | 0 | Repository inspection and planning | Done (this document set) |
 | 1 | Foundation | Done — see the Phase 1 report |
 | 2 | Core DICOM processing | Done |
-| 3 | Validation engine | Next |
+| 3 | Validation engine | Done |
 | 4 | Image processing | Planned |
 | 5 | Database and reporting | Planned |
 | 6 | GUI | Planned |
@@ -92,7 +92,7 @@ through; direct, quasi and private values become `[masked]`.
 
 ---
 
-## Phase 3 — Validation engine
+## Phase 3 — Validation engine — DONE
 
 Goal: independent, configurable, standards-traceable validation.
 
@@ -121,6 +121,14 @@ Work items:
 
 Exit criteria: engine runs headless; test matrix covers each rule both ways; coverage
 report reviewed for validation package; docs list implemented rules and limitations.
+
+Outcome: implemented in `src/dicom_inspector/validation/` (models, standards provenance,
+registry/profiles, isolated engine, base and SC/CT/MR rules); 33 rules in the registry
+(19 base; profile totals 26 CT, 26 MR, 25 SC). `validate_dataset`/`validate_file`
+return deterministic findings with rule ID, severity, requirement type, correction and
+PS3.3/3.5/3.6/3.10 2026e references. 140 validation tests plus the existing suite pass,
+with Ruff, mypy strict and branch coverage above 90% total. See
+`docs/VALIDATION_RULES.md` for the exact implemented rules and honest limitations.
 
 ---
 

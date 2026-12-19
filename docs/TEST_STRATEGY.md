@@ -52,6 +52,10 @@ locations on request:
   further items and values.
 - `make_multiframe_dataset(number_of_frames=3)` — Secondary Capture with frames.
 - `make_rgb_dataset(rows=4, columns=4)` — Secondary Capture, 8-bit RGB.
+- `make_conforming_ct_dataset()`, `make_conforming_mr_dataset()` and
+  `make_conforming_sc_dataset()` — deliberately enriched synthetic fixtures that pass
+  the implemented Phase 3 profile checks. They are fixtures for that documented
+  subset, not claims of complete IOD conformance.
 - `write_dicom(dataset, path)` — writes the file for pydicom to read back.
 
 The factory deliberately raises `ValueError` for any other transfer syntax. Explicit
@@ -74,7 +78,7 @@ pixel codec handling in Phase 4). UIDs come from the reserved synthetic root
 `tests/conftest.py` isolates the process-global `dicom_inspector` logger around each
 test so captured streams and handlers cannot leak between tests.
 
-### Phase 2 — core DICOM processing (planned)
+### Phase 2 — core DICOM processing (implemented)
 
 - Valid files in several modalities, Explicit/Implicit Little Endian, Big Endian and
   files without a `.dcm` extension.
@@ -85,7 +89,7 @@ test so captured streams and handlers cannot leak between tests.
   callback and cancellation; file-size limit reported explicitly.
 - Architecture test: `core` imports no Qt, SQL or pydicom-only leakage past its adapter.
 
-### Phase 3 — validation engine (planned)
+### Phase 3 — validation engine (implemented)
 
 - Engine and registry: profile selection, deterministic finding order, isolation of a
   failing rule as an internal-error finding rather than a crashed run.
@@ -94,6 +98,14 @@ test so captured streams and handlers cannot leak between tests.
 - Type 2 required-but-empty attributes are not reported as missing; optional Type 3
   absence is not an error.
 - Rule tests assert never reporting a global "compliant" verdict.
+
+Implemented in `tests/test_validation.py` (140 cases). Clean synthetic CT, MR and
+Secondary Capture instances evaluate every rule in their profile with no findings.
+Parameterised cases delete every grouped Type 1/Type 2 attribute, set Type 1 empty,
+leave Type 2 empty, omit Type 3, exercise conditional predicates true and false,
+probe UID/DA/TM/DT boundaries, malformed File Meta and pixel values, test profile
+auto-selection and allow/deny configuration, and inject a throwing custom rule to
+confirm isolation and absence of raw exception values from findings.
 
 ### Phase 4 — image processing (planned)
 

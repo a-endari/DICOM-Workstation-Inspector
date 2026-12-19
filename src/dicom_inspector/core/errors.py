@@ -26,6 +26,7 @@ __all__ = [
     "PixelDecodeError",
     "ReportExportError",
     "UnsupportedTransferSyntaxError",
+    "ValidationError",
 ]
 
 
@@ -79,3 +80,7 @@ class MigrationError(DatabaseError):
 
 class ReportExportError(DicomInspectorError):
     """A report could not be generated or written."""
+
+
+class ValidationError(DicomInspectorError):
+    """Validation was requested for input that could not be loaded as valid DICOM."""

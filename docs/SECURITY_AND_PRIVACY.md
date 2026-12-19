@@ -13,12 +13,16 @@ cleared or certified for clinical use, and must not be used for diagnosis or pat
 care. Passing its future checks will never mean that a file or study is "DICOM
 compliant"; findings will describe specific rules from named profiles.
 
-## 2. Phase 1: what is actually implemented
+## 2. Current implementation (Phases 1–3)
 
 ### 2.1 No network, no telemetry, no persistence
 
 - The package makes no outbound network connections, contains no analytics or
   telemetry, and requires no accounts, API keys or secrets.
+- Phase 3 validation is read-only over the in-memory pydicom dataset. Findings
+  contain rule IDs, severity, requirement type, tag names, explanations and
+  provenance, never copied identifier values. Exceptions are isolated to an
+  internal-error finding that names only the exception class, not its message.
 - There is no database, no report export and no GUI. Nothing a user inspects is
   stored anywhere by this software. The Phase 2 importer only reads files and
   reports results in memory; it copies, moves or deletes nothing.
@@ -94,7 +98,9 @@ check both redaction and that ordinary messages pass through unchanged.
 ## 3. Planned controls (not yet implemented)
 
 These are requirements for the phases that introduce the relevant capability. They
-must not be described as present behaviour until implemented and tested.
+must not be described as present behaviour until implemented and tested. The Phase 3
+validation row is now implemented (see `docs/VALIDATION_RULES.md`); later rows remain
+planned or optional.
 
 | Phase | Capability | Planned security/privacy control |
 |---|---|---|

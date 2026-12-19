@@ -16,6 +16,7 @@ from dicom_inspector.core.errors import (
     PixelDecodeError,
     ReportExportError,
     UnsupportedTransferSyntaxError,
+    ValidationError,
 )
 
 ALL_ERRORS = [
@@ -28,6 +29,7 @@ ALL_ERRORS = [
     PixelDecodeError,
     ReportExportError,
     UnsupportedTransferSyntaxError,
+    ValidationError,
 ]
 
 

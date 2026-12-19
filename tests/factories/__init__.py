@@ -20,12 +20,16 @@ from pydicom.uid import (
     ExplicitVRBigEndian,
     ExplicitVRLittleEndian,
     ImplicitVRLittleEndian,
+    MRImageStorage,
     SecondaryCaptureImageStorage,
     generate_uid,
 )
 
 __all__ = [
     "make_basic_dataset",
+    "make_conforming_ct_dataset",
+    "make_conforming_mr_dataset",
+    "make_conforming_sc_dataset",
     "make_multiframe_dataset",
     "make_rgb_dataset",
     "make_modality_dataset",
@@ -89,6 +93,82 @@ def _new_dataset(
     ds.PixelRepresentation = 0
     ds.PixelSpacing = [0.5, 0.5]
     ds.InstanceNumber = 1
+    return ds
+
+
+def _add_common_type2(ds: FileDataset) -> None:
+    """Fill the Type 2 values common to the plain CT/MR/SC image IODs."""
+    ds.PatientBirthDate = ""
+    ds.PatientSex = "O"
+    ds.StudyTime = "120000"
+    ds.ReferringPhysicianName = ""
+    ds.StudyID = ""
+    ds.AccessionNumber = ""
+    ds.SeriesNumber = 1
+
+
+def make_conforming_ct_dataset(
+    *, transfer_syntax: str = ExplicitVRLittleEndian
+) -> FileDataset:
+    """Return a synthetic dataset satisfying the implemented plain CT profile.
+
+    These are test fixtures for the documented validation subset, not a claim
+    that every optional or conditional DICOM requirement is represented.
+    """
+    ds = make_basic_dataset(modality="CT", transfer_syntax=transfer_syntax)
+    _add_common_type2(ds)
+    ds.ImageType = ["ORIGINAL", "PRIMARY", "AXIAL"]
+    ds.FrameOfReferenceUID = generate_uid(prefix=f"{_SYNTHETIC_ROOT}.3.")
+    ds.PositionReferenceIndicator = ""
+    ds.ImagePositionPatient = [0.0, 0.0, 0.0]
+    ds.ImageOrientationPatient = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0]
+    ds.SliceThickness = 1.0
+    ds.Manufacturer = "SYNTHETIC^MANUFACTURER"
+    ds.RescaleIntercept = 0.0
+    ds.RescaleSlope = 1.0
+    ds.KVP = 120.0
+    ds.AcquisitionNumber = 1
+    return ds
+
+
+def make_conforming_mr_dataset(
+    *, transfer_syntax: str = ExplicitVRLittleEndian
+) -> FileDataset:
+    """Return a synthetic dataset satisfying the implemented plain MR profile."""
+    ds = make_basic_dataset(modality="MR", transfer_syntax=transfer_syntax)
+    ds.SOPClassUID = MRImageStorage
+    ds.file_meta.MediaStorageSOPClassUID = MRImageStorage
+    ds.Modality = "MR"
+    _add_common_type2(ds)
+    ds.ImageType = ["ORIGINAL", "PRIMARY", "OTHER"]
+    ds.FrameOfReferenceUID = generate_uid(prefix=f"{_SYNTHETIC_ROOT}.3.")
+    ds.PositionReferenceIndicator = ""
+    ds.ImagePositionPatient = [0.0, 0.0, 0.0]
+    ds.ImageOrientationPatient = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0]
+    ds.SliceThickness = 1.0
+    ds.Manufacturer = "SYNTHETIC^MANUFACTURER"
+    ds.ScanningSequence = "SE"
+    ds.SequenceVariant = "NONE"
+    ds.ScanOptions = ""
+    ds.MRAcquisitionType = "2D"
+    ds.EchoTime = 10.0
+    ds.EchoTrainLength = 1
+    ds.RepetitionTime = 500.0
+    return ds
+
+
+def make_conforming_sc_dataset(
+    *, transfer_syntax: str = ExplicitVRLittleEndian
+) -> FileDataset:
+    """Return a synthetic RGB Secondary Capture dataset for the SC profile.
+
+    Image Type is intentionally omitted: it is Type 3 in the General Image
+    module for plain Secondary Capture and therefore must not be required.
+    """
+    ds = make_rgb_dataset()
+    ds.file_meta.TransferSyntaxUID = transfer_syntax
+    _add_common_type2(ds)
+    ds.ConversionType = "DF"
     return ds
 
 
