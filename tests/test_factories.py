@@ -15,6 +15,7 @@ from pydicom.uid import ExplicitVRLittleEndian, ImplicitVRLittleEndian
 
 from tests.factories import (
     make_basic_dataset,
+    make_modality_dataset,
     make_multiframe_dataset,
     make_rgb_dataset,
     make_sequence_dataset,
@@ -47,7 +48,7 @@ def test_implicit_vr_dataset_round_trips(tmp_path: Path) -> None:
 
 def test_uncompressed_other_syntax_is_rejected_by_factory() -> None:
     with pytest.raises(ValueError, match="only supports"):
-        make_basic_dataset(transfer_syntax="1.2.840.10008.1.2.2")
+        make_basic_dataset(transfer_syntax="1.2.840.10008.1.2.1.99")
 
 
 def test_sequence_dataset_preserves_nested_items(tmp_path: Path) -> None:
@@ -81,3 +82,21 @@ def test_factory_uids_are_synthetic_and_valid() -> None:
     assert len(str(ds.SeriesInstanceUID)) <= 64
     # Each call produces a fresh SOP Instance UID.
     assert make_basic_dataset().SOPInstanceUID != ds.SOPInstanceUID
+
+
+def test_big_endian_factory_encodes_words_correctly(tmp_path: Path) -> None:
+    from pydicom import dcmread
+    from pydicom.uid import ExplicitVRBigEndian
+
+    from dicom_inspector.core.loader import load_dicom_file
+
+    ds = make_modality_dataset(modality="MR", transfer_syntax=str(ExplicitVRBigEndian))
+    path = write_dicom(ds, tmp_path / "be")
+    assert str(ds.file_meta.TransferSyntaxUID) == ExplicitVRBigEndian
+    read_back = dcmread(path)
+    assert read_back.Modality == "MR"
+    assert read_back.pixel_array[0, :4].tolist() == [0, 1, 2, 3]
+    loaded = load_dicom_file(path)
+    assert {e.keyword: e.value for e in loaded.elements}[
+        "StudyInstanceUID"
+    ] == ds.StudyInstanceUID

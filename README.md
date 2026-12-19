@@ -4,11 +4,12 @@ A desktop application for inspecting, validating and reporting on DICOM
 medical imaging files for **educational, technical, development and
 quality-assurance** purposes.
 
-> **Status: Phase 1 — Foundation only.**
-> The package has been renamed to `dicom_inspector` and the tooling now works,
-> but **no DICOM inspection, validation, image viewing, reporting or GUI
-> features exist yet**. The only working CLI command is `check`, which reports
-> whether the runtime dependencies are importable.
+> **Status: Phase 2 — Core DICOM processing (library only).**
+> `dicom_inspector.core` can load DICOM Part 10 files, flatten their metadata,
+> search and group elements, classify privacy sensitivity, and import folders
+> deterministically with hashing, duplicate detection, progress and
+> cancellation. Validation, pixel viewing, reports, history, networking and the
+> desktop GUI are **not implemented yet**. The only CLI command is `check`.
 
 > **Not a medical device.** This software is not a diagnostic workstation, is
 > not cleared or certified for clinical use, and must not be used for
@@ -28,12 +29,16 @@ quality-assurance** purposes.
 | Application error hierarchy (`core/errors.py`) | Yes |
 | Logging with redaction safety-net (`utils/logging_config.py`) | Yes |
 | Synthetic DICOM dataset factories for tests | Yes (test-only code) |
-| Coded character set helpers | No — planned Phase 3 |
-| Structure & metadata inspection | No — planned Phase 2 |
-| IOD-aware validation rules | No — planned Phase 4 |
-| Pixel data viewing | No — planned Phase 5 |
+| Core loader with typed file outcomes (`core/loader.py`) | Yes |
+| Immutable models (`core/models.py`) | Yes |
+| Metadata flattening, grouping, search, masking taxonomy (`core/metadata.py`, `core/privacy.py`) | Yes |
+| Deterministic folder importer with SHA-256 duplicates, progress, cancel | Yes |
+| A CLI to inspect or import files | No — planned for a later phase |
+| Coded character set helpers | No — planned Phase 3/4 |
+| IOD-aware validation rules | No — planned Phase 3 |
+| Pixel data viewing | No — planned Phase 4/5 |
 | Desktop GUI | No — planned Phase 6 |
-| Local history database, reports, optional networking | No — planned Phases 4, 7, 8 |
+| Local history database, reports, optional networking | No — planned Phases 5, 7 |
 
 Planned scope is described in [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md),
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and
@@ -77,17 +82,17 @@ Runtime (`pip install -e .`):
 
 | Package | Range | Used for |
 |---|---|---|
-| `pydicom` | `>=3.0.2,<4` | Parsing and writing DICOM files; pixel array decoding |
-| `numpy` | `>=2.0,<3` | Pixel arrays (declared now, first used in Phase 4/5) |
+| `pydicom` | `>=3.0.2,<4` | Parsing DICOM Part 10 files (metadata pass); pixel array decoding later |
+| `numpy` | `>=2.0,<3` | Test factories now; pixel arrays from Phase 4 onward |
 
 Development group (PEP 735 `[dependency-groups].dev`, installed by `uv sync`):
 `pytest`, `pytest-cov`, `mypy`, `ruff`, `pre-commit`, `build`.
 
-- `PySide6-Essentials` is **not** installed in Phase 1. The GUI is planned for
+- `PySide6-Essentials` is **not** installed yet. The GUI is planned for
   Phase 6 and will be an optional extra (Qt imports always stay inside
   `dicom_inspector/gui/`).
-- `pynetdicom` is **not** installed. Networking is optional and planned for
-  Phase 8; if added it will be an extra and localhost-only by default.
+- `pynetdicom` is **not** installed. Networking is optional, localhost-only by
+  default, and planned for a later phase as an extra.
 - `pytest-qt` is **not** installed; it arrives with the GUI phase.
 - Qt is deliberately absent from Docker and from the base runtime install.
 
@@ -131,8 +136,13 @@ src/dicom_inspector/
 ├── __init__.py            # package metadata / __version__
 ├── main.py                # CLI entry point (argparse; `--version`, `check`)
 ├── core/
-│   ├── __init__.py
-│   └── errors.py          # DicomInspectorError hierarchy
+│   ├── __init__.py        # public core exports
+│   ├── errors.py          # DicomInspectorError hierarchy
+│   ├── models.py          # frozen DicomFile, DicomElement, enums
+│   ├── loader.py          # safe metadata-only Part 10 loader
+│   ├── metadata.py        # flatten, group, search, format
+│   ├── privacy.py         # sensitivity classes and masking helper
+│   └── importer.py        # deterministic scan, hashes, progress, cancel
 └── utils/
     ├── __init__.py
     └── logging_config.py  # logging setup + SensitiveValueFilter
@@ -140,6 +150,10 @@ tests/
 ├── conftest.py            # per-test isolation of the application logger
 ├── factories/__init__.py  # synthetic DICOM dataset builders (test-only)
 ├── test_errors.py
+├── test_core_api.py       # public core API and failure paths
+├── test_core_importer.py
+├── test_core_loader.py
+├── test_core_metadata.py
 ├── test_factories.py
 ├── test_logging_config.py
 └── test_main.py
@@ -170,8 +184,7 @@ Log level is controlled by `DICOM_INSPECTOR_LOG_LEVEL` (default `INFO`).
 
 ## Privacy and safety
 
-- No telemetry, no network access and no external services are used in
-  Phase 1.
+- No telemetry, no network access and no external services are used so far.
 - Development and tests use **synthetic data only**. No real patient data is
   included in this repository, and none should be committed.
 - The application is not intended to store or manage medical records.
@@ -206,16 +219,48 @@ performed). Treat the first container build as untested until CI has built it.
 ## Testing
 
 ```bash
-.venv/bin/pytest                          # 67 tests, strict markers
+.venv/bin/pytest                          # 119 tests, strict markers
 .venv/bin/pytest --cov=dicom_inspector    # branch coverage, threshold 80%
 ```
 
-Phase 1 covers the CLI entry point, error hierarchy, logging/redaction filter
-and synthetic DICOM dataset round trips through pydicom. See
-[docs/TEST_STRATEGY.md](docs/TEST_STRATEGY.md) for the full planned test
-approach.
+Phase 2 adds tests for loader outcomes (valid/not DICOM/unreadable/parse
+error/too large), Explicit and Implicit VR Little Endian and Explicit VR Big
+Endian synthetic files, extension-agnostic imports, metadata flattening with
+nested sequences, multivalues, search/grouping, privacy classification,
+SHA-256 deduplication, progress, cancellation and size limits. See
+[docs/TEST_STRATEGY.md](docs/TEST_STRATEGY.md) for the planned test approach.
 
----
+### Phase 2 behaviour and limits
+
+- **Part 10 only.** A DICOM file must have the 128-byte preamble, `DICM` magic
+  and a File Meta Information group with a transfer syntax. Legacy files
+  without a preamble are rejected as `NOT_DICOM` (they are never parsed with
+  `force=True`). Compressed transfer syntaxes can be opened for metadata; pixel
+  decoding support is addressed in Phase 4.
+- **Metadata pass does not load pixels.** Values larger than 1 KiB (including
+  Pixel Data in typical images) stay deferred in pydicom. The flattened
+  metadata shows `PixelData` as `<pixel data not loaded>` and never triggers
+  that read. A file truncated inside its pixel value is accepted by the
+  metadata pass; the error surfaces if pixel data is later decoded. For very
+  small pixel values (< 1 KiB) the bytes are present from the initial read but
+  are never decoded or displayed by the metadata pass. Metadata extraction
+  also bounds recursion depth (32), sequence items per level (500), rendered
+  values (2000 characters) and rendered multivalue items (64).
+- **Privacy classification is heuristic.** `classify_tag` marks known direct
+  identifiers, quasi-identifiers, private tags and standard attributes.
+  `mask_value` passes only `Sensitivity.STANDARD` values through; direct,
+  quasi and private values become `[masked]`. Free text, burned-in pixel
+  annotations and unrecognised private tags cannot be guaranteed safe. The
+  `DicomElement.value` is a raw display rendering and is not automatically
+  masked for display; callers must apply the mask according to the UI's policy.
+- **Errors are values for expected file problems.** `load_dicom_file` and
+  `import_paths` return statuses instead of raising for bad paths, non-DICOM
+  content, malformed headers, size violations and decode/parse exceptions.
+  `hash_path` raises `FileAccessError` when a file cannot be read for hashing.
+- **Import is read-only.** `import_paths` copies nothing; it scans paths in
+  deterministic sorted order and records SHA-256 content hashes, marking later
+  identical valid files as duplicates of the first. Cancellation is checked
+  between files; no filesystem writes or deletion occur.
 
 ## Documentation
 

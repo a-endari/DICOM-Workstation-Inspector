@@ -1,8 +1,8 @@
 # Security and Privacy — DICOM Workstation Inspector
 
-Status: **Phase 1 (Foundation) implemented; later-phase controls are marked planned.**
+Status: **Phase 2 (Core DICOM processing) implemented; later-phase controls are marked planned.**
 This document states what the software actually does today, what it is intended to
-do as phases are approved, and the limits of the Phase 1 controls. See
+do as phases are approved, and the limits of the implemented controls. See
 [ARCHITECTURE.md](ARCHITECTURE.md) for the target design.
 
 ## 1. Scope and responsible use
@@ -20,7 +20,8 @@ compliant"; findings will describe specific rules from named profiles.
 - The package makes no outbound network connections, contains no analytics or
   telemetry, and requires no accounts, API keys or secrets.
 - There is no database, no report export and no GUI. Nothing a user inspects is
-  stored anywhere by this software.
+  stored anywhere by this software. The Phase 2 importer only reads files and
+  reports results in memory; it copies, moves or deletes nothing.
 - The optional local history database, report exporters and localhost networking
   described below are **planned and not implemented**.
 
@@ -30,7 +31,9 @@ compliant"; findings will describe specific rules from named profiles.
   (`utils/logging_config.py`). It accepts a standard level name; unrecognised
   values fall back to `INFO`. `.env` files are **not** loaded automatically.
 - `dicom-inspector check` imports `numpy` and `pydicom` and prints only their names
-  and versions. No DICOM file is opened by any shipping command in Phase 1.
+  and versions. `check` opens no DICOM file. Phase 2 adds library functions
+  (`core.loader`, `core.importer`) that open files read-only when called by code
+  or tests; no CLI command exposes them yet.
 
 ### 2.3 Error model
 

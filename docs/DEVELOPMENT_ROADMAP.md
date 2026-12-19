@@ -6,8 +6,8 @@ Status legend: **Done** · **Next** (awaits approval to start) · **Planned** ·
 |---|---|---|
 | 0 | Repository inspection and planning | Done (this document set) |
 | 1 | Foundation | Done — see the Phase 1 report |
-| 2 | Core DICOM processing | Next — awaits approval |
-| 3 | Validation engine | Planned |
+| 2 | Core DICOM processing | Done |
+| 3 | Validation engine | Next |
 | 4 | Image processing | Planned |
 | 5 | Database and reporting | Planned |
 | 6 | GUI | Planned |
@@ -60,7 +60,7 @@ Files: see `PROJECT_PLAN.md` §7. Nothing removed.
 
 ---
 
-## Phase 2 — Core DICOM processing
+## Phase 2 — Core DICOM processing — DONE
 
 Goal: safely turn files on disk into typed, privacy-classified domain data.
 
@@ -82,6 +82,13 @@ Work items:
 
 Exit criteria: core importable without GUI packages installed; unit tests green; mypy
 strict clean on core.
+
+Outcome: implemented in `src/dicom_inspector/core/` (`models`, `loader`, `metadata`,
+`privacy`, `importer`); `core` imports without PySide6; 119 tests pass with branch
+coverage above 95%; Ruff and mypy strict are clean. The loader intentionally accepts
+only DICOM Part 10 files (preamble + File Meta Information) and never reads deferred
+pixel data during the metadata pass. Privacy masking passes only `STANDARD` values
+through; direct, quasi and private values become `[masked]`.
 
 ---
 
