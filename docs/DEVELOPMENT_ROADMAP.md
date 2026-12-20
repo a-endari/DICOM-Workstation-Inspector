@@ -17,7 +17,7 @@
 | 2     | Core DICOM processing              | Done        |
 | 3     | Validation engine                  | Done        |
 | 4     | Image processing                   | Done        |
-| 5     | Database and reporting             | Next        |
+| 5     | Database and reporting             | Done        |
 | 6     | GUI                                | Planned     |
 | 7     | DICOM networking                   | Planned     |
 | 8     | Virtual DICOM printer              | Planned     |
@@ -305,7 +305,7 @@ Implement:
 
 ---
 
-## Phase 5 — Database and Reporting — PLANNED
+## Phase 5 — Database and Reporting — DONE
 
 **Goal:** Provide local inspection history and privacy-preserving exports.
 
@@ -364,6 +364,11 @@ Implement:
 - HTML escaping is verified.
 - No patient identifiers appear in report fixtures or generated output.
 - Documentation and migrations are complete.
+
+**Phase 5 completion report:** Added SQLite connection/schema/repository support for
+inspection sessions, imported-file hashes, findings and settings, plus deterministic
+privacy-minimised JSON/CSV/HTML exporters. 274 tests pass; Ruff and strict mypy pass.
+Raw DICOM content and pixel data are not stored.
 
 ---
 
