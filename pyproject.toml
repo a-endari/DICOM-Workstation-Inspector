@@ -31,12 +31,16 @@ dependencies = [
     "pydicom>=3.0.2,<4",
 ]
 
+[project.optional-dependencies]
+gui = ["PySide6-Essentials>=6.10,<7"]
+
 # No [project.urls] yet: this repository has no configured public remote.
 # Add Homepage / Repository / Issues once the real URLs exist; do not inherit
 # the template's links.
 
 [project.scripts]
 dicom-inspector = "dicom_inspector.main:main"
+dicom-inspector-gui = "dicom_inspector.gui:main"
 
 # ---------------------------------------------------------------------------
 # uv — single source of truth for development dependencies (PEP 735).

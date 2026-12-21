@@ -18,7 +18,7 @@
 | 3     | Validation engine                  | Done        |
 | 4     | Image processing                   | Done        |
 | 5     | Database and reporting             | Done        |
-| 6     | GUI                                | Planned     |
+| 6     | GUI                                | Done        |
 | 7     | DICOM networking                   | Planned     |
 | 8     | Virtual DICOM printer              | Planned     |
 | 9     | Image Factory                      | Planned     |
@@ -372,9 +372,14 @@ Raw DICOM content and pixel data are not stored.
 
 ---
 
-## Phase 6 — GUI — PLANNED
+## Phase 6 — GUI — DONE
 
 **Goal:** Provide a professional desktop experience over the tested application services.
+
+**Phase 6 completion report:** Added an optional PySide6 desktop shell with planned
+navigation pages, a Qt-free immutable application state model, a GUI console entry
+point, and an offscreen smoke test. The default headless suite remains independent
+of Qt; the optional GUI test passes with `DICOM_RUN_GUI_TESTS=1`.
 
 ### Work items
 

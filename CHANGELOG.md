@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Phase 6 optional PySide6 GUI shell with dashboard/import/metadata/validation/image/report/history/settings navigation and offscreen smoke coverage.
 - Phase 5 persistence and reporting: SQLite inspection history/settings, validation finding storage, and deterministic JSON, CSV and escaped self-contained HTML exporters.
 - Phase 4 imaging engine: native uncompressed pixel decoding, signed/unsigned and planar RGB handling, rescale/windowing, MONOCHROME inversion, multi-frame extraction, histograms, size guards and explicit pixel decoding errors; covered by 11 imaging tests.
 - Phase 3 standards-traceable validation: immutable rule/finding/report models, DICOM 2026e provenance, profile registry, isolated deterministic engine, base Part 10/lexical/pixel-consistency rules, and scoped CT/MR/Secondary Capture Image Storage profiles. Validation reports findings only, never a blanket compliance verdict.
