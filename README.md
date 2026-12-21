@@ -4,13 +4,14 @@ A desktop application for inspecting, validating and reporting on DICOM
 medical imaging files for **educational, technical, development and
 quality-assurance** purposes.
 
-> **Status: Phase 3 — Validation engine (library only).**
+> **Status: Phases 1–9 implemented as a technical toolkit.**
 > `dicom_inspector.core` loads DICOM Part 10 files, flattens/search/group metadata,
 > classifies privacy, and imports folders with hashing and duplicate detection.
 > `dicom_inspector.validation` adds a standards-traceable, configurable, headless
 > validation engine with base rules plus scoped CT, MR and Secondary Capture
-> profiles (findings only, never a blanket compliance verdict). Pixel viewing,
-> reports, history, networking and the desktop GUI are **not implemented yet**.
+> profiles (findings only, never a blanket compliance verdict). Imaging, reports,
+> history, the optional GUI, safe storage networking, virtual-printer state and
+> synthetic Secondary Capture generation are implemented as library components.
 > The only CLI command remains `check`.
 
 > **Not a medical device.** This software is not a diagnostic workstation, is
@@ -38,9 +39,10 @@ quality-assurance** purposes.
 | A CLI to inspect, import or validate files | No — planned for a later phase |
 | Coded character set helpers | No — planned Phase 3/4 |
 | Standards-traceable validation engine with CT/MR/SC profiles | Yes — library only; see [validation rules](docs/VALIDATION_RULES.md) |
-| Pixel data viewing | No — planned Phase 4/5 |
-| Desktop GUI | No — planned Phase 6 |
-| Local history database, reports, optional networking | No — planned Phases 5, 7 |
+| Pixel data viewing | Yes — headless imaging library; GUI preview remains limited |
+| Desktop GUI | Yes — optional PySide6 shell |
+| Local history database and reports | Yes |
+| Optional networking, printer models and image factory | Yes — technical foundations; full network interoperability remains future work |
 
 Planned scope is described in [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md),
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and
@@ -90,12 +92,8 @@ Runtime (`pip install -e .`):
 Development group (PEP 735 `[dependency-groups].dev`, installed by `uv sync`):
 `pytest`, `pytest-cov`, `mypy`, `ruff`, `pre-commit`, `build`.
 
-- `PySide6-Essentials` is **not** installed yet. The GUI is planned for
-  Phase 6 and will be an optional extra (Qt imports always stay inside
-  `dicom_inspector/gui/`).
-- `pynetdicom` is **not** installed. Networking is optional, localhost-only by
-  default, and planned for a later phase as an extra.
-- `pytest-qt` is **not** installed; it arrives with the GUI phase.
+- `PySide6-Essentials` is optional: install with `uv sync --extra gui`.
+- `pynetdicom` is optional: install with `uv sync --extra networking`.
 - Qt is deliberately absent from Docker and from the base runtime install.
 
 `uv.lock` is committed to the repository (tracked despite the template's

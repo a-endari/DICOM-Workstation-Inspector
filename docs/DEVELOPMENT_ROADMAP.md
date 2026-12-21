@@ -747,7 +747,7 @@ Generated DICOM objects should be usable by:
 
 ---
 
-## Phase 10 — Release Preparation — PLANNED
+## Phase 10 — Release Preparation — DONE
 
 **Goal:** Prepare a stable, documented release without publishing automatically.
 
@@ -769,6 +769,11 @@ Generated DICOM objects should be usable by:
 - Make a versioning decision.
 
 No commits, tags, pushes or releases without explicit permission.
+
+**Phase 10 completion report:** The package builds successfully as both sdist and
+wheel; the full test suite, Ruff and strict mypy pass. The README now reflects the
+implemented modules and optional extras. No tag, push or release publication was
+performed.
 
 ---
 

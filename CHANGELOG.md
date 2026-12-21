@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Optional networking configuration/storage foundation, virtual printer state models, and synthetic Secondary Capture generation.
 - Phase 6 optional PySide6 GUI shell with dashboard/import/metadata/validation/image/report/history/settings navigation and offscreen smoke coverage.
 - Phase 5 persistence and reporting: SQLite inspection history/settings, validation finding storage, and deterministic JSON, CSV and escaped self-contained HTML exporters.
 - Phase 4 imaging engine: native uncompressed pixel decoding, signed/unsigned and planar RGB handling, rescale/windowing, MONOCHROME inversion, multi-frame extraction, histograms, size guards and explicit pixel decoding errors; covered by 11 imaging tests.
