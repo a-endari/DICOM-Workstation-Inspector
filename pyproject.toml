@@ -33,6 +33,9 @@ dependencies = [
 
 [project.optional-dependencies]
 gui = ["PySide6-Essentials>=6.10,<7"]
+networking = [
+    "pynetdicom>=3.0.4,<4",
+]
 
 # No [project.urls] yet: this repository has no configured public remote.
 # Add Homepage / Repository / Issues once the real URLs exist; do not inherit
