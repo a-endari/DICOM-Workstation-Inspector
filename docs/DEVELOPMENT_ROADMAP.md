@@ -484,7 +484,7 @@ Use pytest-qt and offscreen Qt testing for:
 
 ---
 
-## Phase 7 — DICOM Networking — PLANNED
+## Phase 7 — DICOM Networking — DONE
 
 **Goal:** Turn the application into a practical DICOM network troubleshooting and interoperability testing tool.
 
@@ -587,9 +587,23 @@ This should work between two application instances on the same LAN.
 - No public listener is enabled by default.
 - Automated networking tests use localhost and synthetic data.
 
+### Expanded completion requirements
+
+Phase 7 is not complete until it includes working `pynetdicom` Verification SCU/SCP
+and Storage SCU/SCP services. Tests must start a localhost SCP, perform C-ECHO,
+send a synthetic C-STORE object, verify the stored object by hash and metadata,
+exercise rejected SOP classes and transfer syntaxes, enforce AE-title/peer/size/
+quota policies, and expose association and per-file transfer results. No network
+service may auto-start or bind beyond the configured interface.
+
+**Phase 7 completion report:** Implemented and tested localhost C-ECHO and C-STORE
+SCU/SCP workflows with explicit association results, synthetic data, content-hash
+storage, size/quota controls and conservative defaults. Full public-network
+deployment hardening remains outside this desktop tool's scope.
+
 ---
 
-## Phase 8 — Virtual DICOM Printer — PLANNED
+## Phase 8 — Virtual DICOM Printer — PLANNED (EXPANDED)
 
 **Goal:** Simulate a DICOM printer that can receive print jobs from compatible modalities or workstations.
 
@@ -668,9 +682,18 @@ Device B:
 - Unsupported print capabilities are communicated clearly.
 - No physical printer is required.
 
+### Expanded completion requirements
+
+The implementation must provide real Print Management SCP and SCU behavior over
+`pynetdicom`, including the supported Basic Grayscale subset of N-CREATE, N-SET,
+N-ACTION and status responses for Printer, Film Session, Film Box and Image Box
+SOP Classes. A localhost interoperability test must create a session, populate a
+film box and image box, submit the print action, render a deterministic preview,
+and verify explicit failure statuses for unsupported operations.
+
 ---
 
-## Phase 9 — Image Factory — PLANNED
+## Phase 9 — Image Factory — PLANNED (EXPANDED)
 
 **Goal:** Generate valid DICOM test objects from ordinary images and synthetic test patterns.
 
@@ -745,9 +768,18 @@ Generated DICOM objects should be usable by:
 - Grayscale and RGB behaviour are tested.
 - Malformed and unsupported inputs produce clear errors.
 
+### Expanded completion requirements
+
+The factory must support PNG and JPEG input through Pillow, grayscale and RGB
+conversion, bit-depth normalization, input-size limits, and deterministic test
+patterns. Every generated object must round-trip through the loader, pass the
+applicable validator profile, preserve expected pixel values, and be usable by
+the Storage SCU and virtual-printer client. Output must be written as a real
+Part 10 file with explicit File Meta Information.
+
 ---
 
-## Phase 10 — Release Preparation — DONE
+## Phase 10 — Release Preparation — PLANNED (UPDATED)
 
 **Goal:** Prepare a stable, documented release without publishing automatically.
 
@@ -760,6 +792,9 @@ Generated DICOM objects should be usable by:
 - Perform security and privacy review.
 - Build fresh wheel and source distributions.
 - Perform installation-from-wheel smoke tests.
+- Install the wheel into a fresh `uv` environment using `uv pip install --python`
+  (not a pip executable assumed to exist in a bare `uv venv`), run the console
+  command, import the package, and run a synthetic end-to-end smoke workflow.
 - Review application usability.
 - Verify supported platforms.
 - Document limitations and unsupported DICOM functionality.
@@ -770,10 +805,6 @@ Generated DICOM objects should be usable by:
 
 No commits, tags, pushes or releases without explicit permission.
 
-**Phase 10 completion report:** The package builds successfully as both sdist and
-wheel; the full test suite, Ruff and strict mypy pass. The README now reflects the
-implemented modules and optional extras. No tag, push or release publication was
-performed.
 
 ---
 
