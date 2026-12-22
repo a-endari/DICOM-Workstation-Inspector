@@ -32,6 +32,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+imaging = ["Pillow>=11,<13"]
 gui = ["PySide6-Essentials>=6.10,<7"]
 networking = [
     "pynetdicom>=3.0.4,<4",

@@ -173,7 +173,9 @@ def element_is_empty(dataset: Dataset, tag: int) -> bool:
     if value is None:
         return True
     if isinstance(value, bytes):
-        return not value.strip(b"\x00 ")
+        # Binary values may legitimately consist entirely of zero bytes (for
+        # example Pixel Data for a black image). Only an empty value is empty.
+        return len(value) == 0
     if isinstance(value, str):
         return not value.strip("\x00 ")
     if isinstance(value, Sequence) and not isinstance(value, (str, bytes, bytearray)):

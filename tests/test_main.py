@@ -53,7 +53,7 @@ class TestVersionAndHelp:
         assert "usage: dicom-inspector" in err
         assert "required: COMMAND" in err
 
-    @pytest.mark.parametrize("command", ["inspect", "validate", "gui", "report"])
+    @pytest.mark.parametrize("command", ["validate", "gui", "report"])
     def test_planned_commands_are_not_advertised_yet(
         self, command: str, capsys: pytest.CaptureFixture[str]
     ) -> None:

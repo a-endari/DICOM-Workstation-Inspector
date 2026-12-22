@@ -1,9 +1,4 @@
-"""Command-line entry point for DICOM Workstation Inspector.
-
-Only commands that actually work are advertised. Phase 1 provides
-``--version`` and the ``check`` environment diagnostic; inspection, validation,
-reporting and GUI commands arrive in later phases.
-"""
+"""Command-line entry point for DICOM Workstation Inspector."""
 
 from __future__ import annotations
 
@@ -26,7 +21,6 @@ logger = logging.getLogger("dicom_inspector.cli")
 
 
 def _package_version() -> str:
-    """Return the installed distribution version, falling back to the source version."""
     try:
         return importlib.metadata.version(_DISTRIBUTION_NAME)
     except importlib.metadata.PackageNotFoundError:
@@ -40,10 +34,16 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="dicom-inspector",
         description=(
-            "Inspect, validate and report on DICOM medical imaging files "
-            "for technical and quality-assurance purposes. "
-            "Not a diagnostic medical device."
+            "Inspect, validate and exchange DICOM medical imaging files.\n\n"
+            "Commands:\n"
+            "  check    verify that runtime dependencies are available\n"
+            "  inspect  display metadata, pixel info and validation findings\n"
+            "  receive  start a DICOM receiver (Storage SCP or Printer SCP)\n"
+            "  send     send DICOM file(s) to a remote receiver\n"
+            "  convert  convert a PNG or JPEG image to a DICOM file\n\n"
+            "Not a diagnostic medical device. For educational and QA use only."
         ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
         "--version",
@@ -51,25 +51,33 @@ def build_parser() -> argparse.ArgumentParser:
         version=f"%(prog)s {_package_version()}",
     )
     subparsers = parser.add_subparsers(dest="command", metavar="COMMAND", required=True)
+
+    # check
     subparsers.add_parser(
         "check",
         help="verify that the runtime dependencies can be imported",
         description=(
-            "Verify that the required runtime dependencies are importable in "
-            "the active environment and print their versions."
+            "Verify that the required runtime dependencies (numpy, pydicom) are "
+            "importable in the active environment and print their versions.\n\n"
+            "Example:\n"
+            "  dicom-inspector check"
         ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
+
+    # inspect, receive, send, convert — each module registers its own parser
+    from dicom_inspector.cli import inspect_cmd, receive_cmd, send_cmd, convert_cmd
+
+    inspect_cmd.add_parser(subparsers)
+    receive_cmd.add_parser(subparsers)
+    send_cmd.add_parser(subparsers)
+    convert_cmd.add_parser(subparsers)
+
     return parser
 
 
 def check_runtime_dependencies() -> tuple[bool, list[str]]:
-    """Check that each runtime dependency imports successfully.
-
-    Returns:
-        A tuple ``(ok, lines)`` where ``ok`` is true only if every dependency
-        imported, and ``lines`` holds one human-readable status line per
-        dependency. Lines contain package names and versions only.
-    """
+    """Check that each runtime dependency imports successfully."""
     ok = True
     lines: list[str] = []
     for name in _RUNTIME_DEPENDENCIES:
@@ -97,6 +105,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(line, file=stream)
         logger.info("environment check completed: %s", "ok" if ok else "failed")
         return 0 if ok else 1
+
+    from dicom_inspector.cli import inspect_cmd, receive_cmd, send_cmd, convert_cmd
+
+    if args.command == "inspect":
+        return inspect_cmd.run(args)
+    if args.command == "receive":
+        return receive_cmd.run(args)
+    if args.command == "send":
+        return send_cmd.run(args)
+    if args.command == "convert":
+        return convert_cmd.run(args)
 
     parser.print_help()
     return 2

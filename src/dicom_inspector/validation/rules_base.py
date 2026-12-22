@@ -185,7 +185,9 @@ def _check_file_meta_encoding(
         return []
     findings = []
     encoding = getattr(meta, "original_encoding", None)
-    if encoding is not None and tuple(encoding) != (False, True):
+    # pydicom reports (None, None) for file meta created in memory: there is
+    # no original encoding to compare until the dataset is written and reloaded.
+    if encoding is not None and tuple(encoding) not in {(None, None), (False, True)}:
         findings.append(
             ctx.issue(
                 rule,
@@ -356,8 +358,14 @@ def _check_transfer_syntax_encoding(
         return []
     meta_encoding = getattr(meta, "original_encoding", None)
     dataset_encoding = getattr(ctx.dataset, "original_encoding", None)
-    if meta_encoding is None or dataset_encoding is None:
-        # Programmatically constructed datasets have no original file encoding to compare.  # noqa: E501
+    if (
+        meta_encoding is None
+        or dataset_encoding is None
+        or tuple(meta_encoding) == (None, None)
+        or tuple(dataset_encoding) == (None, None)
+    ):
+        # Programmatically constructed datasets have no original file encoding
+        # to compare. Encoding is checked on the written file instead.
         return []
     if tuple(meta_encoding) != (False, True):
         return [
