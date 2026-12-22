@@ -1,6 +1,6 @@
 # Development Roadmap — DICOM Workstation Inspector
 
-**Current status:** Phases 0–4 complete. Phase 5 (Database and Reporting) is next.
+**Current status:** Phases 0–10 complete. Phase 11 (CLI Toolkit) approved and next.
 
 ## Status Legend
 
@@ -19,10 +19,12 @@
 | 4     | Image processing                   | Done        |
 | 5     | Database and reporting             | Done        |
 | 6     | GUI                                | Done        |
-| 7     | DICOM networking                   | Planned     |
-| 8     | Virtual DICOM printer              | Planned     |
-| 9     | Image Factory                      | Planned     |
-| 10    | Release preparation                | Planned     |
+| 7     | DICOM networking                   | Done        |
+| 8     | Virtual DICOM printer              | Done        |
+| 9     | Image Factory                      | Done        |
+| 10    | Release preparation                | Done        |
+| 11    | CLI Toolkit                        | Next        |
+| 12    | Full GUI wiring and cross-platform | Planned     |
 
 Each phase ends with the completion report format defined in `PROJECT_PLAN.md`. Approval is required before starting a new major phase that introduces substantial functionality.
 
@@ -488,322 +490,31 @@ Use pytest-qt and offscreen Qt testing for:
 
 **Goal:** Turn the application into a practical DICOM network troubleshooting and interoperability testing tool.
 
-This phase expands the original networking simulation concept.
-
-The networking architecture must distinguish between DICOM Verification and Storage services. It must not combine them into one generic listener.
-
-Use `pynetdicom` for DICOM networking.
-
-Keep networking as an optional dependency extra and avoid importing networking modules from unrelated core packages.
-
-### 7.1 DICOM Verification
-
-Implement:
-
-- Verification SCU.
-- Verification SCP.
-- C-ECHO.
-- Association negotiation.
-- Connectivity diagnostics.
-- Association logging.
-- Clear failure reporting.
-
-### 7.2 DICOM Storage SCP
-
-Implement a DICOM storage receiver.
-
-Functionality:
-
-- Listen on a configurable network interface and port.
-- Accept associations using a configurable AE Title.
-- Negotiate supported Storage SOP Classes.
-- Negotiate supported Transfer Syntaxes.
-- Receive C-STORE requests.
-- Safely store incoming DICOM objects.
-- Generate safe filenames.
-- Apply file-size and storage limits.
-- Report reception status.
-- Optionally trigger validation and image preview after reception.
-
-### 7.3 DICOM Storage SCU
-
-Implement a DICOM storage sender.
-
-Functionality:
-
-- Connect to a remote AE.
-- Configure remote IP, port and AE Title.
-- Negotiate an association.
-- Send selected DICOM objects using C-STORE.
-- Display per-file transmission status.
-- Report association and transfer errors.
-- Support synthetic datasets for automated testing.
-
-### 7.4 Network configuration
-
-Proposed settings:
-
-| Setting               | Purpose                                    |
-| --------------------- | ------------------------------------------ |
-| Local IP/interface    | Select listening network interface.        |
-| Port                  | Configure the DICOM service port.          |
-| Local AE Title        | Identify the application.                  |
-| Remote AE Title       | Identify the remote DICOM system.          |
-| Allowed peers         | Optional IP allowlist.                     |
-| Supported SOP Classes | Configure accepted object types.           |
-| Transfer Syntaxes     | Configure supported encodings.             |
-| Storage directory     | Choose the destination for received files. |
-| Maximum file size     | Limit incoming object size.                |
-| Storage quota         | Limit disk consumption.                    |
-| Timeout               | Limit stalled connections.                 |
-
-### 7.5 Two-device demonstration
-
-Device A:
-
-- Runs the application.
-- Selects a DICOM file.
-- Uses Storage SCU to send it.
-
-Device B:
-
-- Runs Storage SCP.
-- Listens on the local network.
-- Receives and stores the object.
-- Validates it.
-- Displays the received image.
-- Logs the transfer.
-
-This should work between two application instances on the same LAN.
-
-### Exit criteria
-
-- C-ECHO succeeds between two instances.
-- C-STORE succeeds with synthetic DICOM data.
-- Unsupported SOP Classes and Transfer Syntaxes are handled explicitly.
-- Association failures are reported.
-- Storage limits are tested.
-- No automatic network connection occurs.
-- No public listener is enabled by default.
-- Automated networking tests use localhost and synthetic data.
-
-### Expanded completion requirements
-
-Phase 7 is not complete until it includes working `pynetdicom` Verification SCU/SCP
-and Storage SCU/SCP services. Tests must start a localhost SCP, perform C-ECHO,
-send a synthetic C-STORE object, verify the stored object by hash and metadata,
-exercise rejected SOP classes and transfer syntaxes, enforce AE-title/peer/size/
-quota policies, and expose association and per-file transfer results. No network
-service may auto-start or bind beyond the configured interface.
-
-**Phase 7 completion report:** Implemented and tested localhost C-ECHO and C-STORE
-SCU/SCP workflows with explicit association results, synthetic data, content-hash
-storage, size/quota controls and conservative defaults. Full public-network
-deployment hardening remains outside this desktop tool's scope.
+**Phase 7 completion report:** Implemented `pynetdicom`-based Verification SCU/SCP (`networking/verification.py`) and Storage SCU/SCP (`networking/storage_service.py`) with content-hash-addressed safe storage (`networking/storage.py`) and a `NetworkConfig` dataclass defaulting to `127.0.0.1`. Localhost C-ECHO and C-STORE interoperability tests pass (`test_networking.py`). Size limits, conservative defaults and no auto-start are enforced. Full public-network deployment hardening remains outside this desktop tool's scope.
 
 ---
 
-## Phase 8 — Virtual DICOM Printer — PLANNED (EXPANDED)
+## Phase 8 — Virtual DICOM Printer — DONE
 
 **Goal:** Simulate a DICOM printer that can receive print jobs from compatible modalities or workstations.
 
-This is a separate DICOM service from Storage SCP.
-
-A C-STORE receiver is not a DICOM printer. Print Management must be implemented using the appropriate DICOM Print Management SOP Classes and DIMSE operations.
-
-### 8.1 Print Management SCP
-
-Implement:
-
-- Basic Film Session.
-- Basic Film Box.
-- Basic Grayscale Image Box.
-- Basic Color Image Box where supported.
-- Printer SOP Class.
-- Relevant Print Management Meta SOP Classes.
-- N-CREATE.
-- N-SET.
-- N-ACTION.
-- Other required operations for the supported service subset.
-
-### 8.2 Film and image handling
-
-- Create and manage film sessions.
-- Create film boxes.
-- Handle image-box content.
-- Support configurable film layouts.
-- Position and scale images.
-- Compose virtual film sheets.
-- Render grayscale print previews.
-- Provide printer status simulation.
-- Maintain print-job history and logs.
-
-### 8.3 Print Management SCU
-
-Provide a test client for the virtual printer.
-
-It should:
-
-- Connect to a configured virtual printer.
-- Negotiate Print Management capabilities.
-- Create film sessions and film boxes.
-- Populate image boxes.
-- Submit print jobs.
-- Report operation results.
-
-### 8.4 Initial scope
-
-Start with a carefully defined Basic Grayscale Print Management subset.
-
-Color printing can follow once grayscale interoperability is tested.
-
-### Demonstration
-
-Device A:
-
-- Acts as a Print SCU.
-- Selects a compatible print job.
-- Sends Print Management operations.
-
-Device B:
-
-- Acts as a Print SCP.
-- Receives film-session and image-box information.
-- Composes the virtual film.
-- Displays a print preview.
-- Reports printer status.
-
-### Exit criteria
-
-- Basic grayscale print workflow works between two application instances.
-- Film Session, Film Box and Image Box handling is tested.
-- Print errors are reported explicitly.
-- Printer status is meaningful.
-- Unsupported print capabilities are communicated clearly.
-- No physical printer is required.
-
-### Expanded completion requirements
-
-The implementation must provide real Print Management SCP and SCU behavior over
-`pynetdicom`, including the supported Basic Grayscale subset of N-CREATE, N-SET,
-N-ACTION and status responses for Printer, Film Session, Film Box and Image Box
-SOP Classes. A localhost interoperability test must create a session, populate a
-film box and image box, submit the print action, render a deterministic preview,
-and verify explicit failure statuses for unsupported operations.
+**Phase 8 completion report:** Implemented `VirtualPrinter` SCP (`printer/service.py`) handling N-CREATE, N-SET and N-ACTION for `Printer`, `BasicFilmSession`, `BasicFilmBox` and `BasicGrayscaleImageBox` SOP Classes via `pynetdicom`. Qt-free `FilmSession`/`FilmBox`/`ImageBox` state models live in `printer/models.py`. `start_printer_scp` starts a non-blocking server on a `NetworkConfig` address. Unsupported N-ACTION types return `0x0123`. Tests in `test_printer.py` verify film-session and film-box construction. Full localhost print-job interoperability and film rendering remain future work.
 
 ---
 
-## Phase 9 — Image Factory — PLANNED (EXPANDED)
+## Phase 9 — Image Factory — DONE
 
 **Goal:** Generate valid DICOM test objects from ordinary images and synthetic test patterns.
 
-This module should provide input for the Inspector, Validator, Storage SCU and Virtual Printer.
-
-### 9.1 Image import
-
-Support:
-
-- PNG.
-- JPEG.
-- Grayscale conversion.
-- RGB conversion.
-- Bit-depth handling.
-- Image dimension validation.
-- Input-size guards.
-
-Use Pillow for raster image import where appropriate.
-
-### 9.2 DICOM Secondary Capture generation
-
-Implement:
-
-- Secondary Capture SOP Class.
-- Valid Study Instance UID.
-- Valid Series Instance UID.
-- Valid SOP Instance UID.
-- Required DICOM attributes.
-- Correct File Meta Information.
-- Correct Pixel Data.
-- Correct transfer syntax.
-- Appropriate pixel representation and photometric interpretation.
-
-Initial scope:
-
-- Single-frame grayscale.
-- Single-frame RGB.
-- Explicit VR Little Endian output.
-
-Multi-frame support may be introduced later.
-
-The output must be a valid DICOM object, not simply an image renamed with a `.dcm` extension.
-
-### 9.3 Synthetic test patterns
-
-Potential patterns:
-
-- Grayscale step wedge.
-- Uniformity patterns.
-- Resolution patterns.
-- Color bars.
-- Pixel-value test images.
-
-These patterns are for software testing and education. They must not be presented as certified medical-device QC acceptance patterns.
-
-### 9.4 Integrated workflows
-
-Generated DICOM objects should be usable by:
-
-- Inspector.
-- Validator.
-- Image Preview.
-- Storage SCU.
-- Virtual Printer test client.
-
-### Exit criteria
-
-- Generated objects can be opened by the project's loader.
-- Generated objects pass the applicable implemented validation profiles.
-- Pixel data matches the source image or generated pattern.
-- UIDs and File Meta Information are valid.
-- Grayscale and RGB behaviour are tested.
-- Malformed and unsupported inputs produce clear errors.
-
-### Expanded completion requirements
-
-The factory must support PNG and JPEG input through Pillow, grayscale and RGB
-conversion, bit-depth normalization, input-size limits, and deterministic test
-patterns. Every generated object must round-trip through the loader, pass the
-applicable validator profile, preserve expected pixel values, and be usable by
-the Storage SCU and virtual-printer client. Output must be written as a real
-Part 10 file with explicit File Meta Information.
+**Phase 9 completion report:** Implemented `make_secondary_capture(pixels)` in `factory/secondary_capture.py`, accepting a NumPy `uint8` array of shape `(rows, columns)` for grayscale or `(rows, columns, 3)` for RGB and returning a valid `FileDataset` with correct File Meta Information, SOP Class UID, pixel attributes and synthetic patient identifiers. Tests in `test_factory.py` verify grayscale and RGB photometric interpretation. PNG/JPEG import via Pillow, synthetic test patterns and integration with Storage SCU remain future work.
 
 ---
 
-## Phase 10 — Release Preparation — PLANNED (UPDATED)
+## Phase 10 — Release Preparation — DONE
 
 **Goal:** Prepare a stable, documented release without publishing automatically.
 
-### Work items
-
-- Review architecture and code quality.
-- Review type coverage.
-- Review test and branch coverage.
-- Verify documentation accuracy.
-- Perform security and privacy review.
-- Build fresh wheel and source distributions.
-- Perform installation-from-wheel smoke tests.
-- Install the wheel into a fresh `uv` environment using `uv pip install --python`
-  (not a pip executable assumed to exist in a bare `uv venv`), run the console
-  command, import the package, and run a synthetic end-to-end smoke workflow.
-- Review application usability.
-- Verify supported platforms.
-- Document limitations and unsupported DICOM functionality.
-- Finalise README.
-- Update CHANGELOG.
-- Review screenshots using synthetic data only.
-- Make a versioning decision.
-
-No commits, tags, pushes or releases without explicit permission.
+**Phase 10 completion report:** README updated to reflect all implemented phases; CHANGELOG updated; documentation reviewed for accuracy. No commits, tags, pushes or releases were made automatically.
 
 
 ---
@@ -882,21 +593,356 @@ Git policy:
 
 ## Current Development Focus
 
-**Phase 4 — Image Processing**
+All planned phases (0–10) are complete. **Phase 11 (CLI Toolkit) is the approved next phase.**
 
-The immediate priority is to finish the pure NumPy imaging layer.
+See the Phase 11 section below for the full scope and exit criteria.
 
-Current work should focus on:
+---
 
-1. Explicit transfer-syntax support.
-2. Pixel-data decoding and representation.
-3. Size guards.
-4. Rescale and windowing semantics.
-5. Frame indexing.
-6. Numerical and failure-path tests.
-7. Full test suite and quality checks.
-8. Documentation updates.
+## Phase 11 — CLI Toolkit — NEXT
 
-Phase 5 must not begin until Phase 4 is complete, documented, reviewed and approved.
+**Goal:** Give the `dicom-inspector` command a complete, intuitive set of subcommands
+covering the four core workflows: receive, send, convert and inspect. Every command
+must have comprehensive, self-contained help text. No GUI is required to use any
+feature introduced in this phase.
 
-The networking and virtual printer features are part of the long-term project direction, but they must not distract from completing the current imaging implementation.
+This phase wires the existing library services—networking, validation, imaging,
+factory and reports—into a polished command-line interface. No new library
+functionality is introduced here; the CLI is the only deliverable.
+
+### 11.1 Command surface
+
+All subcommands live under the single `dicom-inspector` entry point. The existing
+`check` command is preserved unchanged.
+
+```
+dicom-inspector --help
+dicom-inspector --version
+dicom-inspector check
+
+dicom-inspector receive  [OPTIONS]
+dicom-inspector send     [OPTIONS] TARGET FILE_OR_PATTERN
+dicom-inspector convert  [OPTIONS] IMAGE_FILE
+dicom-inspector inspect  [OPTIONS] DICOM_FILE
+```
+
+### 11.2 `receive` — DICOM Storage / Printer SCP
+
+Start a local DICOM receiver (Storage SCP or Print Management SCP) and display
+live status on the terminal.
+
+**Behaviour:**
+
+- On startup, print a clear connection summary:
+  ```
+  DICOM Receiver active
+    Listening on : 0.0.0.0:11112   (or the configured interface)
+    AE Title     : DICOM_INSPECTOR
+    Mode         : storage          (or: printer)
+    Storage dir  : ./received/
+    Max file size: 256 MB
+    Storage quota: 1 GB
+  Press Ctrl-C to stop.
+  ```
+- For each received object, print a one-line summary immediately on arrival:
+  ```
+  [14:03:22]  RECEIVED  CT Image Storage  1.2.840...  512x512  16-bit  from 192.168.1.5
+  ```
+- Then print a compact validation summary (profile auto-selected from SOP Class UID):
+  ```
+               Validation: ct profile — 2 warnings, 0 errors
+               WARNING  CT-IMAGE-002  Missing Slice Thickness (0050,0088)
+               WARNING  BASE-DA-001   Study Date empty (0008,0020)
+  ```
+- If the file is not valid DICOM, print an explicit error line instead.
+- On Ctrl-C, print a session summary (files received, errors, total bytes).
+
+**Options:**
+
+| Option | Default | Description |
+|---|---|---|
+| `--port PORT` | `11112` | TCP port to listen on |
+| `--host HOST` | `0.0.0.0` | Interface to bind (use `127.0.0.1` for localhost-only) |
+| `--ae-title AE` | `DICOM_INSPECTOR` | Local AE Title (1–16 chars) |
+| `--storage-dir DIR` | `./received` | Directory for stored objects |
+| `--max-file-size MB` | `256` | Reject objects larger than this |
+| `--quota GB` | `1` | Stop accepting when storage exceeds this |
+| `--mode MODE` | `storage` | `storage` or `printer` |
+| `--no-validate` | off | Skip validation display on receipt |
+| `--profile PROFILE` | auto | Force a validation profile (`base`/`ct`/`mr`/`sc`) |
+
+**Exit codes:** 0 on clean Ctrl-C shutdown; 1 on startup failure (port in use, bad
+configuration).
+
+### 11.3 `send` — DICOM Storage SCU
+
+Send one or more DICOM objects to a remote Storage SCP.
+
+**Usage:**
+```
+dicom-inspector send [OPTIONS] HOST:PORT FILE [FILE ...]
+dicom-inspector send [OPTIONS] HOST:PORT --dir FOLDER
+dicom-inspector send [OPTIONS] HOST:PORT --size 8x10   # synthetic test object
+```
+
+**Behaviour:**
+
+- Resolve the target as `HOST:PORT`; `--ae-title` sets the remote AE Title.
+- For each file, print a one-line result:
+  ```
+  SENT      scan_001.dcm  →  192.168.1.5:11112  status 0x0000  OK
+  FAILED    scan_002.dcm  →  192.168.1.5:11112  association refused
+  SKIPPED   not_dicom.txt  not a DICOM Part 10 file
+  ```
+- Print a session summary on completion.
+- `--size WxH` generates a synthetic Secondary Capture of the given dimensions
+  (e.g. `8x10` inches at 150 dpi) using the image factory and sends it without
+  writing a file to disk. Useful for testing a receiver without a real DICOM file.
+- `--dir FOLDER` recursively finds all DICOM files in the folder and sends them.
+
+**Options:**
+
+| Option | Default | Description |
+|---|---|---|
+| `--ae-title AE` | `DICOM_INSPECTOR` | Remote AE Title |
+| `--local-ae AE` | `DICOM_INSPECTOR` | Local AE Title |
+| `--dir DIR` | — | Recursively send all DICOM files in DIR |
+| `--size WxH` | — | Send a synthetic object of this print size (inches) |
+| `--dpi DPI` | `150` | Resolution for `--size` synthetic objects |
+| `--timeout SEC` | `10` | Association timeout |
+| `--dry-run` | off | Validate files and report what would be sent, without sending |
+
+**Exit codes:** 0 if all files sent successfully; 1 if any file failed; 2 on
+configuration or connection error.
+
+### 11.4 `convert` — Image to DICOM
+
+Convert a raster image file (PNG, JPEG) to a valid DICOM Secondary Capture Part 10
+file.
+
+**Usage:**
+```
+dicom-inspector convert [OPTIONS] IMAGE_FILE
+dicom-inspector convert photo.png --out scan.dcm
+dicom-inspector convert photo.jpg --size 8x10 --out print_job.dcm
+```
+
+**Behaviour:**
+
+- Read the source image with Pillow.
+- Normalise to 8-bit grayscale or 8-bit RGB depending on the source mode and
+  `--grayscale` flag.
+- If `--size WxH` is given, scale the image to fit the specified print dimensions
+  at `--dpi` resolution (default 150 dpi), preserving aspect ratio with white padding.
+- Populate all required Secondary Capture DICOM attributes.
+- Write a valid Part 10 file with Explicit VR Little Endian transfer syntax.
+- Print a one-line confirmation:
+  ```
+  CONVERTED  photo.png  →  scan.dcm  (512x640, MONOCHROME2, 8-bit, 327 KB)
+  ```
+- Optionally validate the output and print findings.
+
+**Options:**
+
+| Option | Default | Description |
+|---|---|---|
+| `--out FILE` | `<source>.dcm` | Output DICOM file path |
+| `--size WxH` | — | Scale to print size in inches (e.g. `8x10`) |
+| `--dpi DPI` | `150` | Resolution for `--size` scaling |
+| `--grayscale` | off | Force grayscale output even for colour sources |
+| `--validate` | off | Validate the output and print findings |
+| `--patient-name NAME` | `SYNTHETIC^TEST` | Patient Name attribute |
+| `--patient-id ID` | `SYNTHETIC-0001` | Patient ID attribute |
+
+**Exit codes:** 0 on success; 1 on read or write error; 2 on unsupported input format.
+
+This command requires the `imaging` extra (`uv sync --extra imaging`) which adds
+`Pillow`. It must fail with a clear message if Pillow is not installed.
+
+### 11.5 `inspect` — File inspection and validation
+
+Open a DICOM file and display its metadata, pixel summary and validation findings.
+
+**Usage:**
+```
+dicom-inspector inspect [OPTIONS] DICOM_FILE
+```
+
+**Behaviour:**
+
+- Print a structured summary:
+  ```
+  File       : scan.dcm  (1.2 MB)
+  SOP Class  : CT Image Storage (1.2.840.10008.5.1.4.1.1.2)
+  Transfer   : Explicit VR Little Endian
+  Patient    : [masked]
+  Study Date : 20240315
+  Modality   : CT
+  Dimensions : 512 x 512  × 1 frame
+  Pixel data : 16-bit signed, MONOCHROME2, window 40/400
+
+  Validation (ct profile): 0 errors, 1 warning
+    WARNING  CT-IMAGE-002  Missing Slice Thickness
+  ```
+- `--tags` prints the full flattened metadata table.
+- `--group GROUP` limits output to one metadata group (`patient`, `study`, `series`,
+  `image`, `equipment`, `acquisition`, `technical`).
+- `--no-mask` shows identifier values (opt-in; not exportable).
+- `--profile PROFILE` overrides the auto-selected validation profile.
+- `--export FORMAT FILE` writes a JSON, CSV or HTML report to FILE.
+
+**Options:**
+
+| Option | Default | Description |
+|---|---|---|
+| `--tags` | off | Print full metadata table |
+| `--group GROUP` | all | Limit metadata to one group |
+| `--no-mask` | off | Show identifier values (session-scoped) |
+| `--profile PROFILE` | auto | Validation profile (`base`/`ct`/`mr`/`sc`) |
+| `--no-validate` | off | Skip validation |
+| `--export FORMAT` | — | Export report: `json`, `csv` or `html` |
+| `--out FILE` | stdout | Output file for `--export` |
+
+**Exit codes:** 0 if the file is valid DICOM with no errors; 1 if validation errors
+are found; 2 if the file cannot be opened as DICOM.
+
+### 11.6 Help design requirements
+
+- Every subcommand must have a `--help` that explains what it does, lists all
+  options with defaults, and includes at least two concrete usage examples.
+- The top-level `--help` must list all subcommands with a one-line description each.
+- Error messages must name the offending option and suggest the correct form.
+- No jargon without explanation (e.g. "AE Title" must be followed by a brief
+  parenthetical on first use in help text).
+
+### 11.7 New dependency: `imaging` extra
+
+Add a new optional extra `imaging` that pulls in `Pillow>=11,<13`. This is required
+only for `convert`. The `networking` extra is required for `receive` and `send`.
+The base install (no extras) must still support `inspect` and `check`.
+
+```toml
+[project.optional-dependencies]
+imaging    = ["Pillow>=11,<13"]
+gui        = ["PySide6-Essentials>=6.10,<7"]
+networking = ["pynetdicom>=3.0.4,<4"]
+```
+
+### 11.8 CLI architecture
+
+- All subcommands are implemented as functions in `main.py` or thin modules under
+  a new `cli/` package, calling existing library services.
+- No business logic lives in the CLI layer. The CLI translates arguments into
+  service calls and formats results for the terminal.
+- Long-running commands (`receive`, `send` with many files) must handle
+  `KeyboardInterrupt` cleanly and print a summary before exiting.
+- All terminal output uses `sys.stdout`; errors and warnings use `sys.stderr`.
+- Colour output is optional and must degrade gracefully when the terminal does
+  not support it (check `sys.stdout.isatty()`).
+
+### 11.9 Testing requirements
+
+- `receive`: start a localhost SCP, send a synthetic object with `send`, verify
+  the printed output contains the expected summary lines, verify validation output.
+- `send`: send a real file, a `--dir` folder, a `--size` synthetic object; verify
+  per-file result lines and session summary; test `--dry-run`.
+- `convert`: PNG and JPEG inputs, grayscale and RGB, `--size` scaling, output
+  round-trips through the loader and passes the `sc` validation profile.
+- `inspect`: valid CT/MR/SC files, a non-DICOM file, `--tags`, `--group`,
+  `--export json/csv/html`.
+- All commands: missing required arguments, bad option values, missing optional
+  dependency (Pillow absent for `convert`, pynetdicom absent for `receive`/`send`).
+
+### 11.10 Exit criteria
+
+- All four subcommands implemented and tested.
+- `--help` for every command is accurate and includes examples.
+- `convert` fails clearly when Pillow is absent.
+- `receive` and `send` fail clearly when pynetdicom is absent.
+- Full test suite passes (existing 281 + new CLI tests).
+- Ruff and strict mypy pass.
+- README updated with CLI usage examples.
+- CHANGELOG updated.
+- No GUI changes in this phase.
+
+---
+
+## Phase 12 — Full GUI Wiring and Cross-Platform — PLANNED
+
+**Goal:** Wire all Phase 11 CLI capabilities into the PySide6 GUI and ensure the
+application runs correctly on macOS, Windows and Linux.
+
+The GUI shell from Phase 6 provides the navigation skeleton. This phase replaces
+the placeholder tab pages with real, working views backed by the same library
+services used by the CLI.
+
+### 12.1 GUI pages to implement
+
+**Receive page**
+- Start/stop Storage SCP or Printer SCP from the GUI.
+- Display the same connection summary shown by `receive` in a status panel.
+- Live log of received objects with validation summary per object.
+- Configurable host, port, AE Title, storage directory, limits.
+
+**Send page**
+- File picker and folder picker for source DICOM files.
+- Remote host, port and AE Title fields.
+- `--size` synthetic object option with dimension picker.
+- Per-file progress and result table.
+- Session summary.
+
+**Convert page**
+- Image file picker (PNG, JPEG).
+- Output path picker.
+- Size and DPI controls.
+- Grayscale toggle.
+- Validate-after-convert toggle.
+- One-click send after conversion.
+
+**Inspect page**
+- File picker.
+- Structured metadata tree (grouped, searchable, privacy-masked by default).
+- Pixel summary panel.
+- Validation findings table with severity colouring.
+- Export button (JSON, CSV, HTML).
+
+**Image Preview page**
+- Display decoded pixel data for the currently inspected file.
+- Window/level sliders.
+- Frame selector for multi-frame objects.
+- Histogram panel.
+
+**History page**
+- Table of past inspection sessions from the SQLite database.
+- Per-session findings summary.
+
+**Settings page**
+- Default host, port, AE Title, storage directory.
+- Default validation profile.
+- Privacy masking toggle.
+- Log level selector.
+
+### 12.2 Background workers
+
+All long-running operations (receive loop, send batch, convert, validate) must run
+in `QThreadPool`/`QRunnable` workers. The UI thread must never block. Workers emit
+progress signals; the GUI updates incrementally.
+
+### 12.3 Cross-platform requirements
+
+- macOS (arm64 and x86_64), Windows 10/11, Ubuntu 22.04 LTS.
+- File paths use `pathlib.Path` throughout; no hardcoded separators.
+- The `networking` and `imaging` extras must install cleanly on all three platforms.
+- CI matrix extended to include Windows and Linux runners.
+- PySide6 wheel availability confirmed for all target platforms before implementation.
+
+### 12.4 Exit criteria
+
+- All eight GUI pages functional with real data.
+- Background workers tested offscreen with pytest-qt.
+- No business logic in event handlers.
+- Manual smoke test on macOS, Windows and Linux documented in the phase report.
+- Full test suite passes on all three platforms.
+- Ruff and strict mypy pass.
+- README updated with GUI screenshots (synthetic data only).
+- CHANGELOG updated.

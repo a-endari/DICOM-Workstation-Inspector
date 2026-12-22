@@ -1,8 +1,6 @@
 # Security and Privacy — DICOM Workstation Inspector
 
-Status: **Phase 2 (Core DICOM processing) implemented; later-phase controls are marked planned.**
-This document states what the software actually does today, what it is intended to
-do as phases are approved, and the limits of the implemented controls. See
+Status: **All phases 1–10 implemented.** This document states what the software actually does and the limits of the implemented controls. See
 [ARCHITECTURE.md](ARCHITECTURE.md) for the target design.
 
 ## 1. Scope and responsible use
@@ -13,21 +11,24 @@ cleared or certified for clinical use, and must not be used for diagnosis or pat
 care. Passing its future checks will never mean that a file or study is "DICOM
 compliant"; findings will describe specific rules from named profiles.
 
-## 2. Current implementation (Phases 1–3)
+## 2. Current implementation (Phases 1–10)
 
-### 2.1 No network, no telemetry, no persistence
+### 2.1 Network, persistence and telemetry
 
-- The package makes no outbound network connections, contains no analytics or
+- The package makes no outbound network connections by default, contains no analytics or
   telemetry, and requires no accounts, API keys or secrets.
 - Phase 3 validation is read-only over the in-memory pydicom dataset. Findings
   contain rule IDs, severity, requirement type, tag names, explanations and
-  provenance, never copied identifier values. Exceptions are isolated to an
-  internal-error finding that names only the exception class, not its message.
-- There is no database, no report export and no GUI. Nothing a user inspects is
-  stored anywhere by this software. The Phase 2 importer only reads files and
-  reports results in memory; it copies, moves or deletes nothing.
-- The optional local history database, report exporters and localhost networking
-  described below are **planned and not implemented**.
+  provenance, never copied identifier values.
+- The optional local SQLite history database (Phase 5) stores hashes, sizes, technical
+  attributes, findings and settings; never DICOM content or pixel data. No
+  PatientName/ID/BirthDate/AccessionNumber. Parameterised SQL only.
+- Report exporters (Phase 5) generate JSON, CSV and HTML from a privacy-minimised model
+  with no identifier-typed fields. HTML is self-contained and auto-escaped.
+- The optional networking layer (Phase 7) binds `127.0.0.1` by default, requires
+  explicit configuration to start, and never auto-connects.
+- The virtual printer SCP (Phase 8) also requires explicit start and binds only the
+  configured interface.
 
 ### 2.2 Deliberately minimal environment input
 

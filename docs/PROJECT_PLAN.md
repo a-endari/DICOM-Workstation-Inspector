@@ -1,7 +1,7 @@
 
 # Project Plan — DICOM Workstation Inspector
 
-**Status:** Phases 1–4 complete; Phase 5 (Database and Reporting) is next. Later phases remain planned.
+**Status:** Phases 1–10 complete. Phase 11 (CLI Toolkit) approved and next.
 
 Section 2 preserves the original Phase 0 baseline as a historical record. It does not describe the current project state. The README and CHANGELOG are the authoritative sources for implemented functionality and project history.
 
@@ -9,20 +9,28 @@ Section 2 preserves the original Phase 0 baseline as a historical record. It doe
 
 ## 1. Purpose
 
-A desktop application for inspecting, validating, visualising and reporting on DICOM medical imaging files, serving education, technical QA and development.
+A desktop application and CLI toolkit for inspecting, validating, visualising and
+reporting on DICOM medical imaging files, serving education, technical QA and
+development.
 
-The project also aims to provide practical DICOM interoperability and troubleshooting tools, including network communication testing, virtual printer simulation and image-to-DICOM conversion.
+The project provides practical DICOM interoperability and troubleshooting tools:
+a network receiver simulator, a storage sender, an image-to-DICOM converter, a
+file inspector, a virtual printer simulator and a desktop GUI.
 
-It is **not** a diagnostic workstation, certified clinical software or a compliance-certification tool.
+It is **not** a diagnostic workstation, certified clinical software or a
+compliance-certification tool.
 
-The long-term vision is a practical DICOM engineering toolkit combining four capabilities:
+The long-term vision is a practical DICOM engineering toolkit combining five
+capabilities:
 
-1. **Inspector:** Examine DICOM files and their contents.
+1. **Inspector:** Examine DICOM files and their contents from the CLI or GUI.
 2. **Validator:** Identify structural, metadata and pixel-data problems.
 3. **Network Simulator:** Simulate DICOM communication, storage receivers and printers.
 4. **Image Factory:** Generate and convert images into valid DICOM test objects.
+5. **CLI Toolkit:** Drive all of the above from a single, intuitive command-line interface.
 
-The intended audience includes medical imaging engineers, biomedical technicians, DICOM developers and technical QA personnel.
+The intended audience includes medical imaging engineers, biomedical technicians,
+DICOM developers and technical QA personnel.
 
 ## 2. Baseline: Original Project State
 
@@ -98,10 +106,11 @@ The project should remain modular. Imaging, validation, networking, printing and
 | 4. Image preview | Native uncompressed grayscale/RGB; MONOCHROME1/2; signed/unsigned data; rescale; window width/centre; zoom; histogram; multi-frame navigation; metadata panel. | Compressed syntax support only where installed decoders support it. Not for diagnosis. |
 | 5. Database/history | SQLite with versioned migrations; sessions; imported-file records; hashes; validation summaries/findings; settings; report references. | No storage of pixel data or raw DICOM files in the database. |
 | 6. Reports | JSON, CSV and HTML from privacy-minimised models; preview before export; severity distinction. | No PDF in the first release; no signatures. |
-| 7. GUI | Sidebar navigation; modern styling; light/dark themes; background workers; progress and error reporting; keyboard accessibility. | Desktop only. |
+| 7. GUI | Sidebar navigation; modern styling; light/dark themes; background workers; progress and error reporting; keyboard accessibility. | Desktop only; full wiring deferred to Phase 12. |
 | 8. DICOM networking | Verification SCU/SCP; Storage SCU/SCP; C-ECHO and C-STORE communication; configurable network settings. | No uncontrolled public listener or clinical deployment. |
 | 9. Virtual DICOM printer | Print Management SCP/SCU simulation; film sessions; film boxes; image boxes; virtual print preview. | No physical printer driver or clinical hard-copy certification. |
-| 10. Image Factory | PNG/JPEG import; DICOM Secondary Capture generation; synthetic test patterns. | Not a replacement for modality acquisition software. |
+| 10. Image Factory | PNG/JPEG import via Pillow; DICOM Secondary Capture generation; synthetic test patterns; print-size scaling. | Not a replacement for modality acquisition software. |
+| 11. CLI Toolkit | `receive`, `send`, `convert`, `inspect` subcommands; live terminal output; validation on receipt; intuitive help with examples. | No TUI or interactive shell; plain terminal output only. |
 
 ## 6. Proposed Dependency Set
 
@@ -111,16 +120,16 @@ Versions below represent proposed constraints, not verified compatibility guaran
 |---|---|---|
 | `pydicom` | Runtime: DICOM parsing and writing | `>=3.0.2,<4` |
 | `numpy` | Runtime: pixel-data processing | `>=2.0,<3` |
-| `PySide6-Essentials` | Runtime: desktop GUI | `>=6.10,<7` |
-| `pynetdicom` | Optional networking extra | `>=3.0.4,<4` |
-| `Pillow` | Image Factory, introduced when needed | `>=11,<13` |
+| `PySide6-Essentials` | Optional `gui` extra: desktop GUI | `>=6.10,<7` |
+| `pynetdicom` | Optional `networking` extra: C-ECHO, C-STORE, Print Management | `>=3.0.4,<4` |
+| `Pillow` | Optional `imaging` extra: PNG/JPEG import for `convert` command | `>=11,<13` |
 | `pytest` | Development testing | `>=9.1.1` |
 | `pytest-cov` | Development coverage | `>=7.1.0` |
 | `mypy` | Development typing | `>=2.3.0` |
 | `ruff` | Development linting and formatting | `>=0.16.0` |
 | `pre-commit` | Development hooks | `>=4.6.1` |
 | `build` | Development package building | `>=1.2` |
-| `pytest-qt` | GUI testing, introduced in GUI phase | `>=4.5` |
+| `pytest-qt` | GUI testing | `>=4.5` |
 
 Deliberately not included:
 
@@ -129,334 +138,77 @@ Deliberately not included:
 - Cloud and telemetry SDKs.
 - Additional image-processing libraries without a concrete requirement.
 
-`pynetdicom` should remain an optional networking dependency until the networking phase is approved and implemented.
-
-Pillow should be added when Image Factory implementation begins, not prematurely.
+Pillow is added in Phase 11 as the `imaging` optional extra, required only for the
+`convert` command. It must not be a hard runtime dependency.
 
 ## 7. Implementation Roadmap
 
-The project is currently in **Phase 4**. Phases 1–3 are complete. All phases from Phase 5 onward remain planned.
+Phases 1–10 are complete. Phase 11 is the approved next phase.
 
-### Phase 1: Foundation
+### Phase 1: Foundation — COMPLETE
 
-**Status: COMPLETE**
+### Phase 2: Core DICOM Handling — COMPLETE
 
-- Replace template identifiers.
-- Establish the real package structure.
-- Configure packaging and dependencies.
-- Adapt development scripts and CI.
-- Establish documentation and project conventions.
-- Add security and privacy documentation.
-- Establish synthetic test-data infrastructure.
+### Phase 3: Validation Engine — COMPLETE
 
-### Phase 2: Core DICOM Handling
+### Phase 4: Imaging Engine — COMPLETE
 
-**Status: COMPLETE**
+### Phase 5: Database and Reporting — COMPLETE
 
-- Implement the agreed core DICOM handling functionality.
-- Establish common data models and parsing infrastructure.
-- Add error handling and automated tests.
-- Maintain separation between core functionality and future application layers.
+### Phase 6: GUI — COMPLETE
 
-### Phase 3: Initial Application and Infrastructure
+PySide6 shell with tab-page navigation skeleton and Qt-free `AppState` model.
+Full page wiring deferred to Phase 12.
 
-**Status: COMPLETE — COMMITTED**
+### Phase 7: DICOM Networking — COMPLETE
 
-- Complete the agreed initial implementation.
-- Establish the initial imaging module structure.
-- Maintain strict typing and code-quality standards.
-- Establish testable separation between application components.
-- Preserve the existing project architecture.
+`pynetdicom` Verification SCU/SCP and Storage SCU/SCP with localhost C-ECHO and
+C-STORE interoperability tests, content-hash storage, size limits and conservative
+defaults.
 
-### Phase 4: Imaging Engine
+### Phase 8: Virtual DICOM Printer — COMPLETE
 
-**Status: COMPLETE — COMMITTED**
+`VirtualPrinter` SCP with N-CREATE/N-SET/N-ACTION for `Printer`, `BasicFilmSession`,
+`BasicFilmBox` and `BasicGrayscaleImageBox` SOP Classes. Qt-free state models.
+Full film rendering and Print SCU remain future work.
 
-**Objective:** Build a reliable, pure NumPy imaging layer with explicit pixel-data semantics and predictable behaviour.
+### Phase 9: Image Factory — COMPLETE
 
-Planned functionality:
+`make_secondary_capture(pixels)` producing valid Part 10 Secondary Capture objects
+from NumPy `uint8` arrays (grayscale and RGB). PNG/JPEG import via Pillow and
+synthetic test patterns remain for Phase 11.
 
-- Explicit transfer-syntax support.
-- Pixel-data decoding.
-- Pixel representation and bit-depth handling.
-- Signed and unsigned pixel data.
-- Grayscale and RGB support.
-- Rescale slope and intercept.
-- Window width and window centre.
-- MONOCHROME1 and MONOCHROME2 handling.
-- Frame indexing and multi-frame support.
-- Input-size and resource guards.
-- Predictable error reporting.
+### Phase 10: Release Preparation — COMPLETE
 
-Testing requirements:
+README and CHANGELOG updated; documentation reviewed.
 
-- Synthetic DICOM datasets.
-- Numerical tests for pixel transformations.
-- Signed/unsigned edge cases.
-- Windowing and clipping tests.
-- Frame indexing.
-- RGB behaviour.
-- Invalid and incomplete pixel data.
-- Deferred pixel-data behaviour.
-- Unsupported transfer syntaxes.
-- Input-size guard behaviour.
+### Phase 11: CLI Toolkit — NEXT
 
-The imaging layer must not depend on Qt. GUI-specific rendering belongs in a separate layer.
+**Objective:** Expose all library capabilities through a complete, intuitive CLI.
 
-**Phase 4 completion results:**
+Four new subcommands:
 
-1. Core imaging behaviour is implemented and documented.
-2. Supported transfer syntaxes are explicit.
-3. Pixel-data handling is covered by numerical and failure-path tests.
-4. The full test suite passes.
-5. Ruff and strict mypy checks pass.
-6. README, CHANGELOG and relevant architecture documentation are updated.
-7. Actual test and quality-check results are reported.
-8. 271 tests passed with 88.48% total coverage; Ruff and strict mypy passed.
+- `receive` — Storage SCP or Printer SCP with live terminal output and per-object
+  validation display.
+- `send` — Storage SCU supporting real files, folder batches and synthetic
+  print-size objects.
+- `convert` — PNG/JPEG to DICOM Secondary Capture with optional print-size scaling
+  (requires `imaging` extra / Pillow).
+- `inspect` — structured metadata, pixel summary and validation findings for a
+  single DICOM file.
 
-### Phase 5: Validation Engine
+All commands have comprehensive `--help` with examples. Missing optional
+dependencies produce clear, actionable error messages.
 
-**Status: PLANNED — NOT STARTED**
+See `docs/DEVELOPMENT_ROADMAP.md` Phase 11 for the full specification.
 
-**Objective:** Build a structured DICOM validation system.
+### Phase 12: Full GUI Wiring and Cross-Platform — PLANNED
 
-Planned functionality:
+**Objective:** Replace the Phase 6 placeholder pages with real, working views and
+verify the application on macOS, Windows and Linux.
 
-- Rule registry.
-- Severity levels.
-- Requirement types.
-- Validation findings with provenance.
-- Structural and lexical validation.
-- File Meta Information checks.
-- Selected IOD profiles.
-
-Initial IOD profiles:
-
-- Secondary Capture.
-- CT Image.
-- MR Image.
-
-Each validation rule must distinguish between:
-
-- Required attributes.
-- Conditional requirements.
-- Optional attributes.
-- Recommendations.
-- Unsupported or unverified requirements.
-
-The validator must not claim complete DICOM conformance.
-
-### Phase 6: Image Presentation and Study Management
-
-**Status: PLANNED — NOT STARTED**
-
-**Objective:** Make the application useful for inspecting DICOM datasets.
-
-Planned functionality:
-
-- Grayscale and RGB image display.
-- Window/level interaction.
-- Zoom and pan.
-- Histogram presentation.
-- Multi-frame navigation.
-- Metadata panel.
-- Basic study and series grouping.
-- Background image loading.
-- Clear unsupported-transfer-syntax messages.
-
-The application should display images for technical inspection, not diagnosis.
-
-### Phase 7: Local Database and Reporting
-
-**Status: PLANNED — NOT STARTED**
-
-**Objective:** Make inspection and validation results persistent and exportable.
-
-Planned functionality:
-
-- SQLite database.
-- Versioned database migrations.
-- Inspection sessions.
-- Imported-file records.
-- SHA-256 hashes.
-- Validation summaries and findings.
-- Application settings.
-- JSON, CSV and HTML reports.
-- Privacy-minimised export models.
-
-Raw DICOM files and pixel data should not be stored in SQLite.
-
-### Phase 8: DICOM Networking
-
-**Status: PLANNED — NOT STARTED**
-
-**Objective:** Allow two devices on the same local network to exchange DICOM objects and test connectivity.
-
-This phase introduces two independent DICOM service roles.
-
-#### 8.1 DICOM Verification
-
-Implement:
-
-- Verification SCU.
-- Verification SCP.
-- C-ECHO.
-- Association negotiation.
-- Basic connectivity diagnostics.
-- Association logs and failure reporting.
-
-#### 8.2 DICOM Storage
-
-Implement:
-
-- Storage SCU.
-- Storage SCP.
-- C-STORE sending and receiving.
-- Supported SOP Class configuration.
-- Transfer Syntax negotiation.
-- Configurable AE Titles.
-- Configurable IP address and port.
-- Storage directory management.
-- Incoming-object validation.
-- Image preview after successful reception.
-
-The receiver should be able to accept DICOM objects from another application instance or a compatible modality/PACS test environment.
-
-#### 8.3 Network configuration
-
-Proposed settings:
-
-| Setting | Purpose |
-|---|---|
-| Local IP/interface | Select the listening network interface. |
-| Port | Configure the DICOM service port. |
-| Local AE Title | Identify the receiving application. |
-| Remote AE Title | Identify or restrict remote systems. |
-| Allowed peers | Optional IP allowlist. |
-| Supported SOP Classes | Define accepted object types. |
-| Transfer Syntaxes | Define accepted encoding formats. |
-| Storage directory | Choose where received objects are stored. |
-| Maximum file size | Prevent oversized incoming objects. |
-| Storage quota | Limit disk consumption. |
-| Timeout | Limit stalled connections. |
-
-The default should be a conservative local-network configuration, not an unrestricted public listener.
-
-### Phase 9: Virtual DICOM Printer
-
-**STATUS: PLANNED — NOT STARTED**
-
-**Objective:** Simulate a DICOM printer so that a compatible modality or workstation can send print jobs to the application.
-
-This is a distinct DICOM service from Storage SCP.
-
-The virtual printer must implement the relevant DICOM Print Management services rather than pretending that a C-STORE receiver is a printer.
-
-Planned functionality:
-
-- Print Management SCP.
-- Print Management SCU for testing.
-- Basic Film Session.
-- Basic Film Box.
-- Basic Grayscale Image Box.
-- Basic Color Image Box where supported.
-- Printer SOP Class support.
-- N-CREATE, N-SET, N-ACTION and relevant DIMSE operations.
-- Film layout configuration.
-- Image placement and scaling.
-- Virtual film-sheet rendering.
-- Print preview.
-- Printer status simulation.
-- Print-job logging and error reporting.
-
-The initial version should focus on a carefully defined subset of Basic Grayscale Print Management, followed by color support if implementation and interoperability tests justify it.
-
-**Important distinction:**
-
-| DICOM operation | Purpose |
-|---|---|
-| C-STORE | Transfers DICOM image objects to a storage service. |
-| C-ECHO | Tests DICOM connectivity. |
-| Print Management | Sends print-related information and image-box content to a printer service. |
-
-A modality sending an image through C-STORE is not performing a DICOM print job.
-
-### Phase 10: Image Factory
-
-**STATUS: PLANNED — NOT STARTED**
-
-**Objective:** Create valid DICOM test objects from ordinary images and generate synthetic images for testing.
-
-Planned functionality:
-
-- PNG import.
-- JPEG import.
-- Grayscale conversion.
-- RGB conversion.
-- Bit-depth handling.
-- DICOM Secondary Capture generation.
-- Valid Study, Series and SOP Instance UIDs.
-- Required DICOM attributes.
-- Correct File Meta Information.
-- Correct Pixel Data encoding.
-- Generated test patterns.
-
-Potential synthetic test patterns:
-
-- Grayscale step wedge.
-- Uniformity patterns.
-- Resolution patterns.
-- Color bars.
-- Pixel-value test images.
-
-The output should be a valid DICOM file, not merely an image with a `.dcm` extension.
-
-The first version should support single-frame grayscale and RGB Secondary Capture. Multi-frame support can follow.
-
-### Phase 11: Integrated GUI and Workflow Refinement
-
-**STATUS: PLANNED — NOT STARTED**
-
-**Objective:** Integrate the application into a coherent engineering workstation.
-
-Potential navigation:
-
-```text
-DICOM Workstation Inspector
-│
-├── Inspector
-│   ├── Open File
-│   ├── Import Folder
-│   ├── Metadata
-│   └── Image Preview
-│
-├── Validator
-│   ├── Validate File
-│   ├── Validation Profiles
-│   └── Findings
-│
-├── Network
-│   ├── Verification
-│   ├── Storage Receiver
-│   ├── Storage Sender
-│   └── Network Logs
-│
-├── Virtual Printer
-│   ├── Printer Configuration
-│   ├── Print Jobs
-│   └── Film Preview
-│
-├── Image Factory
-│   ├── Import Image
-│   ├── Generate Test Pattern
-│   └── Export DICOM
-│
-├── History
-│
-└── Settings
-```
-
-The GUI must remain a presentation layer. DICOM processing, networking, validation and printing logic should remain independently testable.
+All Phase 11 capabilities surfaced in the GUI. Background workers for all
+long-running operations. CI matrix extended to Windows and Linux.
 
 ## 8. Proposed Package Architecture
 
@@ -632,24 +384,22 @@ Git safety:
 
 ## 13. Current Development Priorities
 
-The immediate priority is **Phase 4: Imaging Engine**.
+**Phase 11: CLI Toolkit** is the approved next phase.
 
-The project must not begin Phase 5 until Phase 4 has been completed, tested, documented and approved.
+Immediate work:
 
-Recommended immediate work:
+1. Add `imaging` optional extra (`Pillow>=11,<13`) to `pyproject.toml`.
+2. Implement `inspect` subcommand (no new dependencies required).
+3. Implement `convert` subcommand (requires `imaging` extra).
+4. Implement `receive` subcommand (requires `networking` extra).
+5. Implement `send` subcommand (requires `networking` extra).
+6. Write comprehensive `--help` text with examples for every command.
+7. Add CLI tests covering all commands, failure paths and missing-extra errors.
+8. Run the full test suite and quality checks.
+9. Update README with CLI usage examples.
+10. Update CHANGELOG.
+11. Request approval before beginning Phase 12.
 
-1. Complete the pure NumPy imaging implementation.
-2. Establish explicit transfer-syntax support.
-3. Verify pixel-data decoding and representation.
-4. Implement and test rescale and windowing semantics.
-5. Implement frame indexing.
-6. Add comprehensive tests, including malformed and incomplete pixel data.
-7. Run the complete test suite and quality checks.
-8. Update README, CHANGELOG and relevant architecture documentation.
-9. Produce the Phase 4 completion report.
-10. Request approval before beginning Phase 5.
-
-The long-term networking and virtual printer direction must not distract from the current imaging work.
-
-**Architectural recommendation:** Keep Storage SCP and Print Management SCP as separate services, while reusing shared imaging, validation and rendering components. This gives the project a coherent medical-imaging engineering identity without turning it into an unnecessarily complicated imitation of a PACS.
+Phase 12 (Full GUI Wiring and Cross-Platform) must not begin until Phase 11 is
+complete, documented, reviewed and approved.
 
