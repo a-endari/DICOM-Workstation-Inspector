@@ -104,9 +104,7 @@ def test_inspect_tags_masks_identifiers_by_default(
     assert err == ""
     assert "SYNTHETIC^TEST" not in out
     assert "SYNTHETIC-0001" not in out
-    patient_name_line = next(
-        line for line in out.splitlines() if "PatientName" in line
-    )
+    patient_name_line = next(line for line in out.splitlines() if "PatientName" in line)
     assert MASK in patient_name_line
     # Non-sensitive technical values remain visible.
     assert "CT Image Storage" in out
@@ -115,9 +113,7 @@ def test_inspect_tags_masks_identifiers_by_default(
 def test_inspect_tags_no_mask_reveals_identifiers(
     conforming_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    rc, out, err = _run(
-        capsys, "inspect", str(conforming_path), "--tags", "--no-mask"
-    )
+    rc, out, err = _run(capsys, "inspect", str(conforming_path), "--tags", "--no-mask")
     assert rc == 0
     assert err == ""
     assert "SYNTHETIC^TEST" in out

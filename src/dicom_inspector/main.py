@@ -66,7 +66,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     # inspect, receive, send, convert — each module registers its own parser
-    from dicom_inspector.cli import inspect_cmd, receive_cmd, send_cmd, convert_cmd
+    from dicom_inspector.cli import convert_cmd, inspect_cmd, receive_cmd, send_cmd
 
     inspect_cmd.add_parser(subparsers)
     receive_cmd.add_parser(subparsers)
@@ -106,7 +106,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         logger.info("environment check completed: %s", "ok" if ok else "failed")
         return 0 if ok else 1
 
-    from dicom_inspector.cli import inspect_cmd, receive_cmd, send_cmd, convert_cmd
+    from dicom_inspector.cli import convert_cmd, inspect_cmd, receive_cmd, send_cmd
 
     if args.command == "inspect":
         return inspect_cmd.run(args)

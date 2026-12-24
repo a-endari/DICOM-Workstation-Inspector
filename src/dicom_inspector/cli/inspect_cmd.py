@@ -44,7 +44,8 @@ def add_parser(subparsers: argparse._SubParsersAction) -> None:  # type: ignore[
             "  dicom-inspector inspect scan.dcm\n"
             "  dicom-inspector inspect scan.dcm --tags\n"
             "  dicom-inspector inspect scan.dcm --group image\n"
-            "  dicom-inspector inspect scan.dcm --profile ct --export html --out report.html\n"
+            "  dicom-inspector inspect scan.dcm --profile ct --export html "
+            "--out report.html\n"
             "  dicom-inspector inspect scan.dcm --no-validate"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -59,10 +60,7 @@ def add_parser(subparsers: argparse._SubParsersAction) -> None:  # type: ignore[
         "--group",
         metavar="GROUP",
         choices=list(_GROUP_NAMES),
-        help=(
-            "limit metadata output to one group: "
-            + ", ".join(_GROUP_NAMES)
-        ),
+        help=("limit metadata output to one group: " + ", ".join(_GROUP_NAMES)),
     )
     p.add_argument(
         "--no-mask",
@@ -101,7 +99,7 @@ def run(args: argparse.Namespace) -> int:
     path = Path(args.file)
     dicom_file = load_dicom_file(path)
 
-    if dicom_file.status != FileStatus.VALID:
+    if dicom_file.status != FileStatus.VALID or dicom_file.dataset is None:
         _status_label = {
             FileStatus.NOT_DICOM: "not a DICOM Part 10 file",
             FileStatus.UNREADABLE: "file could not be read",
@@ -115,7 +113,6 @@ def run(args: argparse.Namespace) -> int:
         return 2
 
     ds = dicom_file.dataset
-    assert ds is not None  # guaranteed when status is VALID
 
     size_kb = dicom_file.file_size_bytes / 1024
     size_str = f"{size_kb:.0f} KB" if size_kb < 1024 else f"{size_kb / 1024:.1f} MB"
@@ -125,7 +122,9 @@ def run(args: argparse.Namespace) -> int:
     sop_name = getattr(sop_desc, "name", None) if sop_desc else None
     sop_display = f"{sop_name} ({sop_class})" if sop_name else sop_class
 
-    ts_name = dicom_file.transfer_syntax_name or dicom_file.transfer_syntax_uid or "unknown"
+    ts_name = (
+        dicom_file.transfer_syntax_name or dicom_file.transfer_syntax_uid or "unknown"
+    )
     modality = str(getattr(ds, "Modality", ""))
     rows = getattr(ds, "Rows", None)
     cols = getattr(ds, "Columns", None)
@@ -180,12 +179,18 @@ def run(args: argparse.Namespace) -> int:
         counts = report.severity_counts
         errors = counts[Severity.ERROR]
         warnings = counts[Severity.WARNING]
-        summary = f"{errors} error{'s' if errors != 1 else ''}, {warnings} warning{'s' if warnings != 1 else ''}"
+        summary = (
+            f"{errors} error{'s' if errors != 1 else ''}, "
+            f"{warnings} warning{'s' if warnings != 1 else ''}"
+        )
         print(f"\nValidation ({report.profile_id} profile): {summary}")
 
         for finding in report.findings:
             tag_str = f"  {finding.tag}" if finding.tag else ""
-            print(f"  {finding.severity.value.upper():<8} {finding.rule_id:<22} {finding.message}{tag_str}")
+            print(
+                f"  {finding.severity.value.upper():<8} {finding.rule_id:<22} "
+                f"{finding.message}{tag_str}"
+            )
 
         if errors:
             exit_code = 1

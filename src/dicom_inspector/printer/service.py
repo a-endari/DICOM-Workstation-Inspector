@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, cast
 
 from pydicom.dataset import Dataset
 from pydicom.uid import generate_uid
 from pynetdicom import AE, evt
-from pynetdicom.sop_class import (
+from pynetdicom.dimse_primitives import N_ACTION, N_CREATE
+from pynetdicom.events import EventHandlerType
+from pynetdicom.sop_class import (  # type: ignore[attr-defined]
     BasicFilmBox,
     BasicFilmSession,
     BasicGrayscaleImageBox,
@@ -33,19 +35,22 @@ class VirtualPrinter:
         self.jobs: dict[str, PrintJob] = {}
 
     def handle_create(self, event: evt.Event) -> tuple[int, Dataset]:
-        instance_uid = str(event.request.AffectedSOPInstanceUID or generate_uid())
-        if str(event.request.AffectedSOPClassUID) == str(BasicFilmSession):
+        request = cast(N_CREATE, event.request)
+        instance_uid = str(request.AffectedSOPInstanceUID or generate_uid())
+        if str(request.AffectedSOPClassUID) == str(BasicFilmSession):
             response = Dataset()
             response.SOPInstanceUID = instance_uid
             self.jobs[instance_uid] = PrintJob(instance_uid, "")
             return 0x0000, response
-        if str(event.request.AffectedSOPClassUID) == str(BasicFilmBox):
-            parent = str(getattr(event.attribute_list, "ReferencedFilmSessionSequence", ""))
+        if str(request.AffectedSOPClassUID) == str(BasicFilmBox):
+            parent = str(
+                getattr(event.attribute_list, "ReferencedFilmSessionSequence", "")
+            )
             del parent
             response = Dataset()
             response.SOPInstanceUID = instance_uid
             return 0x0000, response
-        if str(event.request.AffectedSOPClassUID) == str(BasicGrayscaleImageBox):
+        if str(request.AffectedSOPClassUID) == str(BasicGrayscaleImageBox):
             response = Dataset()
             response.SOPInstanceUID = instance_uid
             return 0x0000, response
@@ -55,19 +60,24 @@ class VirtualPrinter:
         return 0x0000, None
 
     def handle_action(self, event: evt.Event) -> tuple[int, None]:
-        if event.request.ActionTypeID != 1:
+        request = cast(N_ACTION, event.request)
+        if request.ActionTypeID != 1:
             return 0x0123, None
         return 0x0000, None
 
 
-def start_printer_scp(config: NetworkConfig, printer: VirtualPrinter | None = None) -> Any:
+def start_printer_scp(
+    config: NetworkConfig, printer: VirtualPrinter | None = None
+) -> Any:
     service = printer or VirtualPrinter()
     ae = AE(ae_title=config.ae_title)
     for sop_class in (Printer, BasicFilmSession, BasicFilmBox, BasicGrayscaleImageBox):
         ae.add_supported_context(sop_class)
-    handlers = [
+    handlers: list[EventHandlerType] = [
         (evt.EVT_N_CREATE, service.handle_create),
         (evt.EVT_N_SET, service.handle_set),
         (evt.EVT_N_ACTION, service.handle_action),
     ]
-    return ae.start_server((config.host, config.port), block=False, evt_handlers=handlers)
+    return ae.start_server(
+        (config.host, config.port), block=False, evt_handlers=handlers
+    )

@@ -5,6 +5,10 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pydicom.dataset import Dataset
 
 
 def add_parser(subparsers: argparse._SubParsersAction) -> None:  # type: ignore[type-arg]
@@ -94,6 +98,7 @@ def add_parser(subparsers: argparse._SubParsersAction) -> None:  # type: ignore[
 def _require_networking() -> bool:
     try:
         import pynetdicom  # noqa: F401
+
         return True
     except ImportError:
         print(
@@ -108,7 +113,8 @@ def _parse_target(target: str) -> tuple[str, int] | None:
     parts = target.rsplit(":", 1)
     if len(parts) != 2:
         print(
-            f"ERROR  TARGET must be HOST:PORT, e.g. 192.168.1.5:11112 — got: {target!r}",
+            "ERROR  TARGET must be HOST:PORT, e.g. 192.168.1.5:11112 — "
+            f"got: {target!r}",
             file=sys.stderr,
         )
         return None
@@ -124,8 +130,9 @@ def _parse_target(target: str) -> tuple[str, int] | None:
     return host, port
 
 
-def _make_synthetic(width_in: float, height_in: float, dpi: int) -> "Dataset":  # type: ignore[name-defined]
+def _make_synthetic(width_in: float, height_in: float, dpi: int) -> Dataset:
     import numpy as np
+
     from dicom_inspector.factory import make_secondary_capture
 
     cols = int(width_in * dpi)
@@ -158,10 +165,10 @@ def run(args: argparse.Namespace) -> int:
         return 2
     host, port = addr
 
-    from dicom_inspector.networking.config import NetworkConfig
-    from dicom_inspector.networking.storage_service import send_file
     from dicom_inspector.core import load_dicom_file
     from dicom_inspector.core.models import FileStatus
+    from dicom_inspector.networking.config import NetworkConfig
+    from dicom_inspector.networking.storage_service import send_file
 
     config = NetworkConfig(
         host=host,
@@ -193,7 +200,9 @@ def run(args: argparse.Namespace) -> int:
             return 0
 
         try:
-            import tempfile, os
+            import os
+            import tempfile
+
             from pydicom import dcmwrite
 
             ds = _make_synthetic(w, h, args.dpi)
@@ -206,10 +215,16 @@ def run(args: argparse.Namespace) -> int:
                 os.unlink(tmp_path)
 
             if result.success:
-                print(f"SENT      {label}  →  {host}:{port}  status 0x{result.status:04X}  OK")
+                print(
+                    f"SENT      {label}  →  {host}:{port}  "
+                    f"status 0x{result.status:04X}  OK"
+                )
                 sent += 1
             else:
-                print(f"FAILED    {label}  →  {host}:{port}  {result.message}", file=sys.stderr)
+                print(
+                    f"FAILED    {label}  →  {host}:{port}  {result.message}",
+                    file=sys.stderr,
+                )
                 failed += 1
                 any_failure = True
         except Exception as exc:  # noqa: BLE001
@@ -224,7 +239,8 @@ def run(args: argparse.Namespace) -> int:
     paths = _collect_files(args.files or [], args.dir)
     if not paths:
         print(
-            "ERROR  No files specified. Provide FILE arguments, --dir DIR, or --size WxH.",
+            "ERROR  No files specified. Provide FILE arguments, --dir DIR, "
+            "or --size WxH.",
             file=sys.stderr,
         )
         return 2
@@ -250,7 +266,10 @@ def run(args: argparse.Namespace) -> int:
             print(f"SENT      {path.name}  →  {host}:{port}  status {status_hex}  OK")
             sent += 1
         else:
-            print(f"FAILED    {path.name}  →  {host}:{port}  {result.message}", file=sys.stderr)
+            print(
+                f"FAILED    {path.name}  →  {host}:{port}  {result.message}",
+                file=sys.stderr,
+            )
             failed += 1
             any_failure = True
 
