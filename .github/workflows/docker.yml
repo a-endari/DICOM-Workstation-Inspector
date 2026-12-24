@@ -23,7 +23,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       # Set up QEMU for multi-platform emulation (arm64 on amd64 runners)
       - name: Set up QEMU
