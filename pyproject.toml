@@ -4,27 +4,26 @@ build-backend = "hatchling.build"
 
 [project]
 name = "dicom-inspector"
-version = "0.1.0"
-description = "Desktop tool for inspecting, validating and reporting on DICOM medical imaging files for technical and QA use."
+version = "1.0.0"
+description = "Command-line tool for testing DICOM devices on hospital networks"
 readme = "README.md"
 license = { file = "LICENSE" }
 authors = [{ name = "Abbas Endari", email = "a.endari@gmail.com" }]
 requires-python = ">=3.12"
-keywords = ["dicom", "medical-imaging", "validation", "pydicom", "desktop"]
+keywords = ["dicom", "medical-imaging", "network-testing", "pacs", "hospital-it"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 4 - Beta",
     "Environment :: Console",
-    "Intended Audience :: Developers",
     "Intended Audience :: Healthcare Industry",
+    "Intended Audience :: System Administrators",
     "License :: OSI Approved :: MIT License",
-    "Operating System :: MacOS",
-    "Operating System :: Microsoft :: Windows",
-    "Operating System :: POSIX :: Linux",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Medical Science Apps.",
-    "Topic :: Software Development :: Quality Assurance",
+    "Topic :: System :: Networking",
+    "Topic :: Utilities",
 ]
 dependencies = [
     "numpy>=2.0,<3",
@@ -38,9 +37,11 @@ networking = [
     "pynetdicom>=3.0.4,<4",
 ]
 
-# No [project.urls] yet: this repository has no configured public remote.
-# Add Homepage / Repository / Issues once the real URLs exist; do not inherit
-# the template's links.
+[project.urls]
+Homepage = "https://github.com/yourusername/dicom-inspector"
+Documentation = "https://github.com/yourusername/dicom-inspector#readme"
+Repository = "https://github.com/yourusername/dicom-inspector.git"
+Issues = "https://github.com/yourusername/dicom-inspector/issues"
 
 [project.scripts]
 dicom-inspector = "dicom_inspector.main:main"
