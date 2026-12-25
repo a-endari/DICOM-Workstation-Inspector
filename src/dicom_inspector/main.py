@@ -37,6 +37,7 @@ def build_parser() -> argparse.ArgumentParser:
             "Inspect, validate and exchange DICOM medical imaging files.\n\n"
             "Commands:\n"
             "  check    verify that runtime dependencies are available\n"
+            "  echo     test DICOM network connectivity with C-ECHO\n"
             "  inspect  display metadata, pixel info and validation findings\n"
             "  receive  start a DICOM receiver (Storage SCP or Printer SCP)\n"
             "  send     send DICOM file(s) to a remote receiver\n"
@@ -65,9 +66,16 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
 
-    # inspect, receive, send, convert — each module registers its own parser
-    from dicom_inspector.cli import convert_cmd, inspect_cmd, receive_cmd, send_cmd
+    # inspect, receive, send, convert, echo — each module registers its own parser
+    from dicom_inspector.cli import (
+        convert_cmd,
+        echo_cmd,
+        inspect_cmd,
+        receive_cmd,
+        send_cmd,
+    )
 
+    echo_cmd.add_parser(subparsers)
     inspect_cmd.add_parser(subparsers)
     receive_cmd.add_parser(subparsers)
     send_cmd.add_parser(subparsers)
@@ -106,8 +114,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         logger.info("environment check completed: %s", "ok" if ok else "failed")
         return 0 if ok else 1
 
-    from dicom_inspector.cli import convert_cmd, inspect_cmd, receive_cmd, send_cmd
+    from dicom_inspector.cli import (
+        convert_cmd,
+        echo_cmd,
+        inspect_cmd,
+        receive_cmd,
+        send_cmd,
+    )
 
+    if args.command == "echo":
+        return echo_cmd.run(args)
     if args.command == "inspect":
         return inspect_cmd.run(args)
     if args.command == "receive":
