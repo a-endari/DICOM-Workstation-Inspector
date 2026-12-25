@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -113,16 +114,24 @@ def _parse_target(target: str) -> tuple[str, int] | None:
     parts = target.rsplit(":", 1)
     if len(parts) != 2:
         print(
-            "ERROR  TARGET must be HOST:PORT, e.g. 192.168.1.5:11112 — "
-            f"got: {target!r}",
+            "ERROR  TARGET must be HOST:PORT (IPv6 hosts in brackets), "
+            f"e.g. 192.168.1.5:11112 — got: {target!r}",
             file=sys.stderr,
         )
         return None
-    host = parts[0]
+    host, port_text = parts[0].strip(), parts[1]
+    if host.startswith("[") and host.endswith("]"):
+        host = host[1:-1]
+    if not host or any(char.isspace() for char in host) or ":" in host:
+        print(
+            f"ERROR  TARGET must be HOST:PORT with a non-empty host — got: {target!r}",
+            file=sys.stderr,
+        )
+        return None
     try:
-        port = int(parts[1])
+        port = int(port_text)
     except ValueError:
-        print(f"ERROR  PORT must be an integer — got: {parts[1]!r}", file=sys.stderr)
+        print(f"ERROR  PORT must be an integer — got: {port_text!r}", file=sys.stderr)
         return None
     if not 1 <= port <= 65535:
         print(f"ERROR  PORT must be between 1 and 65535 — got: {port}", file=sys.stderr)
@@ -130,30 +139,81 @@ def _parse_target(target: str) -> tuple[str, int] | None:
     return host, port
 
 
+# A synthetic transfer is a connectivity check, not an unbounded allocator.
+MAX_SYNTHETIC_PIXELS = 100_000_000
+
+
+def _synthetic_dimensions(size: str, dpi: int) -> tuple[int, int] | None:
+    """Convert WxH inches to integer pixels, bounded before allocating memory."""
+    parts = size.lower().split("x")
+    if len(parts) != 2 or isinstance(dpi, bool) or not isinstance(dpi, int) or dpi <= 0:
+        return None
+    try:
+        width_in, height_in = (float(part) for part in parts)
+    except ValueError:
+        return None
+    if not all(math.isfinite(value) and value > 0 for value in (width_in, height_in)):
+        return None
+    try:
+        width, height = int(width_in * dpi), int(height_in * dpi)
+    except (ValueError, OverflowError):
+        return None
+    if width < 1 or height < 1 or width * height > MAX_SYNTHETIC_PIXELS:
+        return None
+    return width, height
+
+
 def _make_synthetic(width_in: float, height_in: float, dpi: int) -> Dataset:
+    """Build the public test-pattern helper from validated inch dimensions."""
+    dims = _synthetic_dimensions(f"{width_in}x{height_in}", dpi)
+    if dims is None:
+        raise ValueError(
+            "Synthetic image must have positive finite dimensions, positive "
+            f"integer DPI and at most {MAX_SYNTHETIC_PIXELS:,} pixels."
+        )
+    return _make_synthetic_from_dims(*dims)
+
+
+def _make_synthetic_from_dims(cols: int, rows: int) -> Dataset:
     import numpy as np
 
     from dicom_inspector.factory import make_secondary_capture
 
-    cols = int(width_in * dpi)
-    rows = int(height_in * dpi)
     # Simple grayscale gradient test pattern
     ramp = np.linspace(0, 255, cols, dtype=np.uint8)
     pixels = np.tile(ramp, (rows, 1))
     return make_secondary_capture(pixels)
 
 
-def _collect_files(file_args: list[str], dir_arg: str | None) -> list[Path]:
-    paths: list[Path] = []
-    for f in file_args:
-        paths.append(Path(f))
-    if dir_arg:
+def _collect_files(
+    file_args: list[str], dir_arg: str | None
+) -> tuple[list[Path], bool]:
+    """Return candidate paths and whether all explicitly named inputs exist."""
+    paths = [Path(f) for f in file_args]
+    ok = True
+    for raw, path in zip(file_args, paths, strict=True):
+        if not path.exists():
+            print(f"ERROR  specified path does not exist: {raw}", file=sys.stderr)
+            ok = False
+    if dir_arg is not None:
         folder = Path(dir_arg)
         if not folder.is_dir():
             print(f"ERROR  --dir path is not a directory: {dir_arg}", file=sys.stderr)
+            ok = False
         else:
-            paths.extend(sorted(folder.rglob("*")))
-    return paths
+            paths.extend(sorted(p for p in folder.rglob("*") if p.is_file()))
+    return paths, ok
+
+
+def _send_one(config: object, path: Path, remote_ae: str) -> tuple[bool, str]:
+    """Send one file; never let a transport exception abort the remaining batch."""
+    from dicom_inspector.networking.storage_service import send_file
+
+    try:
+        result = send_file(config, path, remote_ae)  # type: ignore[arg-type]
+        return result.success, result.message
+    except Exception as exc:  # noqa: BLE001 - isolate unexpected transport errors per file
+        return False, f"{type(exc).__name__}: {exc}"
 
 
 def run(args: argparse.Namespace) -> int:
@@ -165,92 +225,97 @@ def run(args: argparse.Namespace) -> int:
         return 2
     host, port = addr
 
-    from dicom_inspector.core import load_dicom_file
-    from dicom_inspector.core.models import FileStatus
     from dicom_inspector.networking.config import NetworkConfig
-    from dicom_inspector.networking.storage_service import send_file
 
-    config = NetworkConfig(
-        host=host,
-        port=port,
-        ae_title=args.ae_title,
-        timeout=args.timeout,
-    )
+    try:
+        timeout = float(args.timeout)
+        config = NetworkConfig(
+            host=host,
+            port=port,
+            ae_title=args.local_ae,
+            timeout=timeout,
+        )
+        # The remote title is sent as Called AE Title, not used as our own title.
+        from dicom_inspector.networking.config import validate_ae_title
+
+        validate_ae_title(args.ae_title)
+    except (TypeError, ValueError) as exc:
+        print(f"ERROR  Invalid network option: {exc}", file=sys.stderr)
+        return 2
 
     sent = skipped = failed = 0
-    any_failure = False
 
     # --- synthetic object ---
-    if args.size:
-        try:
-            parts = args.size.lower().split("x")
-            if len(parts) != 2:
-                raise ValueError
-            w, h = float(parts[0]), float(parts[1])
-        except ValueError:
+    if args.size is not None:
+        dims = _synthetic_dimensions(args.size, args.dpi)
+        if dims is None:
             print(
-                f"ERROR  --size must be WxH in inches, e.g. 8x10 — got: {args.size!r}",
+                "ERROR  --size must be positive WxH inches and --dpi a positive "
+                f"integer, producing at most {MAX_SYNTHETIC_PIXELS:,} pixels "
+                "(e.g. --size 8x10 --dpi 150).",
                 file=sys.stderr,
             )
             return 2
-
-        label = f"synthetic {args.size} inch object"
+        cols, rows = dims
+        label = f"synthetic {args.size} inch object ({cols}x{rows} px, {args.dpi} dpi)"
         if args.dry_run:
             print(f"DRY-RUN   {label}  →  {host}:{port}  (would send)")
             return 0
 
+        import tempfile
+
+        from pydicom import dcmwrite
+
         try:
-            import os
-            import tempfile
-
-            from pydicom import dcmwrite
-
-            ds = _make_synthetic(w, h, args.dpi)
-            with tempfile.NamedTemporaryFile(suffix=".dcm", delete=False) as tmp:
-                tmp_path = Path(tmp.name)
-            dcmwrite(str(tmp_path), ds)
-            try:
-                result = send_file(config, tmp_path, args.ae_title)
-            finally:
-                os.unlink(tmp_path)
-
-            if result.success:
-                print(
-                    f"SENT      {label}  →  {host}:{port}  "
-                    f"status 0x{result.status:04X}  OK"
-                )
+            with tempfile.TemporaryDirectory(prefix="dicom-send-") as tmp_dir:
+                tmp_path = Path(tmp_dir) / "synthetic.dcm"
+                ds = _make_synthetic_from_dims(cols, rows)
+                dcmwrite(tmp_path, ds, enforce_file_format=True)
+                success, message = _send_one(config, tmp_path, args.ae_title)
+        except (OSError, ValueError, ImportError, MemoryError) as exc:
+            print(f"FAILED    {label}  →  {host}:{port}  {exc}", file=sys.stderr)
+            failed += 1
+        else:
+            if success:
+                print(f"SENT      {label}  →  {host}:{port}  status 0x0000  OK")
                 sent += 1
             else:
                 print(
-                    f"FAILED    {label}  →  {host}:{port}  {result.message}",
-                    file=sys.stderr,
+                    f"FAILED    {label}  →  {host}:{port}  {message}", file=sys.stderr
                 )
                 failed += 1
-                any_failure = True
-        except Exception as exc:  # noqa: BLE001
-            print(f"FAILED    {label}  →  {host}:{port}  {exc}", file=sys.stderr)
-            failed += 1
-            any_failure = True
-
         print(f"\nSession: {sent} sent, {failed} failed.")
-        return 1 if any_failure else 0
+        return 1 if failed else 0
 
     # --- file(s) ---
-    paths = _collect_files(args.files or [], args.dir)
+    paths, inputs_ok = _collect_files(args.files or [], args.dir)
     if not paths:
         print(
-            "ERROR  No files specified. Provide FILE arguments, --dir DIR, "
-            "or --size WxH.",
+            "ERROR  No usable files. Provide FILE arguments, --dir DIR, or --size WxH.",
             file=sys.stderr,
         )
         return 2
 
+    from dicom_inspector.core import load_dicom_file
+    from dicom_inspector.core.models import FileStatus
+
     for path in paths:
         if not path.is_file():
+            if path.exists():
+                print(f"SKIPPED   {path}  not a regular file", file=sys.stderr)
+                skipped += 1
             continue
-        dicom_file = load_dicom_file(path)
+        try:
+            dicom_file = load_dicom_file(path)
+        except (OSError, ValueError) as exc:
+            print(f"SKIPPED   {path.name}  could not be read: {exc}", file=sys.stderr)
+            skipped += 1
+            continue
         if dicom_file.status != FileStatus.VALID:
-            print(f"SKIPPED   {path.name}  not a valid DICOM Part 10 file")
+            print(
+                f"SKIPPED   {path.name}  not a valid DICOM Part 10 file",
+                file=sys.stderr,
+            )
             skipped += 1
             continue
 
@@ -260,19 +325,19 @@ def run(args: argparse.Namespace) -> int:
             sent += 1
             continue
 
-        result = send_file(config, path, args.ae_title)
-        if result.success:
-            status_hex = f"0x{result.status:04X}" if result.status is not None else "?"
-            print(f"SENT      {path.name}  →  {host}:{port}  status {status_hex}  OK")
+        success, message = _send_one(config, path, args.ae_title)
+        if success:
+            print(f"SENT      {path.name}  →  {host}:{port}  status 0x0000  OK")
             sent += 1
         else:
             print(
-                f"FAILED    {path.name}  →  {host}:{port}  {result.message}",
-                file=sys.stderr,
+                f"FAILED    {path.name}  →  {host}:{port}  {message}", file=sys.stderr
             )
             failed += 1
-            any_failure = True
 
     verb = "would send" if args.dry_run else "sent"
     print(f"\nSession: {sent} {verb}, {skipped} skipped, {failed} failed.")
-    return 1 if any_failure else 0
+    # Missing inputs, unusable selections and failed transfers all produce a
+    # nonzero status. A deliberate skip of an explicitly named non-DICOM file
+    # is reported but is not a transport failure.
+    return 1 if failed or not inputs_ok or (sent == 0 and args.dry_run) else 0

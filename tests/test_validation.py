@@ -215,6 +215,61 @@ def test_pixel_data_presence_and_provider_url_condition(tmp_path: Path) -> None:
     assert "IOD-COMMON-003" not in _rule_ids(ds)
 
 
+def test_all_zero_binary_pixel_data_is_not_empty(tmp_path: Path) -> None:
+    # An entirely black image has only zero bytes, which are still pixel values.
+    ds = make_conforming_sc_dataset()
+    ds.PixelData = b"\x00" * len(ds.PixelData)
+    assert ds.PixelData
+    assert "IOD-COMMON-003" not in _rule_ids(ds)
+    loaded = _load(tmp_path, ds)
+    assert "IOD-COMMON-003" not in _rule_ids(loaded)
+
+
+def test_empty_binary_pixel_data_is_still_reported() -> None:
+    ds = make_conforming_sc_dataset()
+    ds[0x7FE00010].VR = "OB"
+    ds[0x7FE00010].value = b""
+    assert "IOD-COMMON-003" in _rule_ids(ds)
+
+
+def test_empty_raw_binary_pixel_data_is_still_reported() -> None:
+    from pydicom.dataelem import RawDataElement
+
+    ds = make_conforming_sc_dataset()
+    tag = ds[0x7FE00010].tag
+    # Exercise the undecoded RawDataElement path used just after loading.
+    ds._dict[tag] = RawDataElement(
+        tag, "OB", 0, b"", 0, is_implicit_VR=False, is_little_endian=True
+    )
+    assert "IOD-COMMON-003" in _rule_ids(ds)
+
+
+@pytest.mark.filterwarnings("error")
+def test_programmatically_built_file_meta_is_not_a_false_encoding_finding() -> None:
+    import numpy as np
+
+    from dicom_inspector.factory import make_secondary_capture
+
+    ds = make_secondary_capture(np.zeros((2, 2), dtype=np.uint8))
+    assert ds.file_meta.original_encoding == (None, None)
+    report = validate_dataset(ds, profile="sc")
+    assert report.findings == ()
+    assert "BASE-FILE-META-003" not in _rule_ids(ds, profile="sc")
+    assert "BASE-TRANSFER-SYNTAX-002" not in _rule_ids(ds, profile="sc")
+
+
+def test_loaded_encoding_mismatches_are_still_reported(tmp_path: Path) -> None:
+    ds = _fresh(tmp_path, "ct")
+    ds.file_meta.TransferSyntaxUID = ImplicitVRLittleEndian
+    assert "BASE-TRANSFER-SYNTAX-002" in _rule_ids(ds, profile="ct")
+    ds = _fresh(tmp_path, "ct")
+    ds.set_original_encoding(True, True)
+    assert "BASE-TRANSFER-SYNTAX-002" in _rule_ids(ds, profile="ct")
+    ds = _fresh(tmp_path, "ct")
+    ds.file_meta.set_original_encoding(True, True)
+    assert "BASE-FILE-META-003" in _rule_ids(ds, profile="ct")
+
+
 def test_ct_enumerated_image_values(tmp_path: Path) -> None:
     ds = _fresh(tmp_path, "ct")
     ds.BitsStored = 15

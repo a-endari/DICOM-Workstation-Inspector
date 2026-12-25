@@ -218,7 +218,7 @@ def run(args: argparse.Namespace) -> int:
     out_path = Path(args.out) if args.out else src.with_suffix(".dcm")
 
     target: tuple[int, int] | None = None
-    if args.size:
+    if args.size is not None:
         target = _target_dimensions(args.size, args.dpi)
         if target is None:
             print(
@@ -233,7 +233,7 @@ def run(args: argparse.Namespace) -> int:
             fmt = (source.format or "").upper()
             if fmt not in _SUPPORTED_FORMATS:
                 print(
-                    f"ERROR  Unsupported image format: {fmt or src.suffix!r}. "
+                    f"ERROR  Unsupported image format: {fmt or src.suffix}. "
                     "Supported: PNG, JPEG",
                     file=sys.stderr,
                 )
