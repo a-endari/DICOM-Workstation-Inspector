@@ -1,6 +1,19 @@
 # Development Roadmap — DICOM Workstation Inspector
 
-**Current status:** Phases 0–10 complete. Phase 11 (CLI Toolkit) approved and next.
+**Current status:** Phases 0–10 have recorded completion reports. Phase 11 (CLI
+Toolkit) is implemented in the working tree; it has not been released. Phase 12
+(full GUI wiring and cross-platform work) is planned and has not started.
+
+**Reading this roadmap:** Most of this file is the original phase-by-phase proposal
+and its exit criteria, retained as a historical record. Phase specifications,
+sample output, command syntax, defaults and exit codes below are design intent and
+are not present-tense guarantees. Some details changed during implementation
+(notably the CLI receiver's default `0.0.0.0` bind, the experimental printer
+handlers, and Pillow's current optional `imaging` constraint `>=11,<14`). The
+[README](../README.md), [CHANGELOG](../CHANGELOG.md) and
+[security and privacy notes](SECURITY_AND_PRIVACY.md) are authoritative for what
+the working tree does and does not do. "Done" in the historical table records a
+past phase completion report; it does not mean every original vision item exists.
 
 ## Status Legend
 
@@ -20,10 +33,10 @@
 | 5     | Database and reporting             | Done        |
 | 6     | GUI                                | Done        |
 | 7     | DICOM networking                   | Done        |
-| 8     | Virtual DICOM printer              | Done        |
+| 8     | Virtual DICOM printer              | Done (scaffold only; see Phase 8 note) |
 | 9     | Image Factory                      | Done        |
 | 10    | Release preparation                | Done        |
-| 11    | CLI Toolkit                        | Next        |
+| 11    | CLI Toolkit                        | In Progress (working tree, unreleased) |
 | 12    | Full GUI wiring and cross-platform | Planned     |
 
 Each phase ends with the completion report format defined in `PROJECT_PLAN.md`. Approval is required before starting a new major phase that introduces substantial functionality.
@@ -492,6 +505,12 @@ Use pytest-qt and offscreen Qt testing for:
 
 **Phase 7 completion report:** Implemented `pynetdicom`-based Verification SCU/SCP (`networking/verification.py`) and Storage SCU/SCP (`networking/storage_service.py`) with content-hash-addressed safe storage (`networking/storage.py`) and a `NetworkConfig` dataclass defaulting to `127.0.0.1`. Localhost C-ECHO and C-STORE interoperability tests pass (`test_networking.py`). Size limits, conservative defaults and no auto-start are enforced. Full public-network deployment hardening remains outside this desktop tool's scope.
 
+**Current implementation note:** the library `NetworkConfig` default remains
+loopback, but the CLI `receive` subcommand defaults to `--host 0.0.0.0` and has no
+allowlist or TLS. "Safe" storage means the selected filename is a content hash, not
+encryption or de-identification. The CLI sends caller-selected files, not only
+synthetic fixtures. Use an explicitly chosen interface and authorized endpoints.
+
 ---
 
 ## Phase 8 — Virtual DICOM Printer — DONE
@@ -500,6 +519,14 @@ Use pytest-qt and offscreen Qt testing for:
 
 **Phase 8 completion report:** Implemented `VirtualPrinter` SCP (`printer/service.py`) handling N-CREATE, N-SET and N-ACTION for `Printer`, `BasicFilmSession`, `BasicFilmBox` and `BasicGrayscaleImageBox` SOP Classes via `pynetdicom`. Qt-free `FilmSession`/`FilmBox`/`ImageBox` state models live in `printer/models.py`. `start_printer_scp` starts a non-blocking server on a `NetworkConfig` address. Unsupported N-ACTION types return `0x0123`. Tests in `test_printer.py` verify film-session and film-box construction. Full localhost print-job interoperability and film rendering remain future work.
 
+**Current implementation correction:** "implemented" here means a protocol
+scaffold, not a functional virtual film printer. N-CREATE returns UIDs and retains
+limited session/state objects. N-SET unconditionally acknowledges without storing or
+validating the supplied values. N-ACTION acknowledges only ActionTypeID `1` and has
+no rendering effect. There is no image compositing, film rendering, stored print job
+or Print SCU. The current `receive --mode printer` is an experimental listener for
+exercising these replies, not a product to diagnose production printing.
+
 ---
 
 ## Phase 9 — Image Factory — DONE
@@ -507,6 +534,13 @@ Use pytest-qt and offscreen Qt testing for:
 **Goal:** Generate valid DICOM test objects from ordinary images and synthetic test patterns.
 
 **Phase 9 completion report:** Implemented `make_secondary_capture(pixels)` in `factory/secondary_capture.py`, accepting a NumPy `uint8` array of shape `(rows, columns)` for grayscale or `(rows, columns, 3)` for RGB and returning a valid `FileDataset` with correct File Meta Information, SOP Class UID, pixel attributes and synthetic patient identifiers. Tests in `test_factory.py` verify grayscale and RGB photometric interpretation. PNG/JPEG import via Pillow, synthetic test patterns and integration with Storage SCU remain future work.
+
+**Current implementation note:** the later working-tree CLI and factory cover
+grayscale/RGB synthetic Secondary Capture, Pillow-backed PNG/JPEG `convert` to
+8-bit grayscale/RGB (with synthetic defaults and optional scaling), and a
+`send --size WxH` grayscale ramp. They do not add compressed transfer-syntax
+support, anonymization or a complete rendering/print pipeline. User-selected test
+images can still be identifiable.
 
 ---
 
@@ -593,13 +627,23 @@ Git policy:
 
 ## Current Development Focus
 
-All planned phases (0–10) are complete. **Phase 11 (CLI Toolkit) is the approved next phase.**
+Phases 0–10 have historical completion reports. **Phase 11 (CLI Toolkit) is
+implemented in the working tree, unreleased; Phase 12 is planned and has not
+started.** Approval is still required before starting subsequent major work.
 
 See the Phase 11 section below for the full scope and exit criteria.
 
 ---
 
-## Phase 11 — CLI Toolkit — NEXT
+## Phase 11 — CLI Toolkit — IMPLEMENTED IN WORKING TREE
+
+The detailed specification below is the original plan for Phase 11, not a complete
+description of the delivered implementation. The working tree provides `inspect`,
+`convert`, `send` and `receive`, with optional `imaging` and `networking` extras.
+Actual options, outputs, failure behavior and limits are documented by command help
+and the [README](../README.md). In particular, `send --dry-run` does not transmit
+or prove receiver acceptance, and the printer receiver is only an experimental
+scaffold. This documentation update did not change any code or make a release.
 
 **Goal:** Give the `dicom-inspector` command a complete, intuitive set of subcommands
 covering the four core workflows: receive, send, convert and inspect. Every command
@@ -827,6 +871,10 @@ imaging    = ["Pillow>=11,<13"]
 gui        = ["PySide6-Essentials>=6.10,<7"]
 networking = ["pynetdicom>=3.0.4,<4"]
 ```
+
+Update at documentation alignment: the current `pyproject.toml` uses
+`imaging = ["Pillow>=11,<14"]`. The original proposed pin above is retained as
+historical specification; `pyproject.toml` remains authoritative.
 
 ### 11.8 CLI architecture
 

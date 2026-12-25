@@ -1,7 +1,10 @@
 
 # Project Plan — DICOM Workstation Inspector
 
-**Status:** Phases 1–10 complete. Phase 11 (CLI Toolkit) approved and next.
+**Status:** Phases 1–10 historically recorded complete. Phase 11 (CLI Toolkit) is
+implemented in the working tree, including its four subcommands; this is not a
+release or independent approval. Phase 12 (full GUI wiring and cross-platform
+work) has not started and requires explicit approval.
 
 Section 2 preserves the original Phase 0 baseline as a historical record. It does not describe the current project state. The README and CHANGELOG are the authoritative sources for implemented functionality and project history.
 
@@ -13,9 +16,11 @@ A desktop application and CLI toolkit for inspecting, validating, visualising an
 reporting on DICOM medical imaging files, serving education, technical QA and
 development.
 
-The project provides practical DICOM interoperability and troubleshooting tools:
-a network receiver simulator, a storage sender, an image-to-DICOM converter, a
-file inspector, a virtual printer simulator and a desktop GUI.
+The current toolkit provides a network receiver simulator, a storage sender, an
+image-to-DICOM converter, a file inspector and Python networking helpers. The
+virtual printer is an experimental scaffold only, and the optional desktop GUI is
+a placeholder tabbed shell rather than a working workstation. See the
+[README](../README.md) for current capabilities and limits.
 
 It is **not** a diagnostic workstation, certified clinical software or a
 compliance-certification tool.
@@ -122,7 +127,7 @@ Versions below represent proposed constraints, not verified compatibility guaran
 | `numpy` | Runtime: pixel-data processing | `>=2.0,<3` |
 | `PySide6-Essentials` | Optional `gui` extra: desktop GUI | `>=6.10,<7` |
 | `pynetdicom` | Optional `networking` extra: C-ECHO, C-STORE, Print Management | `>=3.0.4,<4` |
-| `Pillow` | Optional `imaging` extra: PNG/JPEG import for `convert` command | `>=11,<13` |
+| `Pillow` | Optional `imaging` extra: PNG/JPEG import for `convert` command | `>=11,<14` (pin at implementation time was `>=11,<13`) |
 | `pytest` | Development testing | `>=9.1.1` |
 | `pytest-cov` | Development coverage | `>=7.1.0` |
 | `mypy` | Development typing | `>=2.3.0` |
@@ -138,12 +143,13 @@ Deliberately not included:
 - Cloud and telemetry SDKs.
 - Additional image-processing libraries without a concrete requirement.
 
-Pillow is added in Phase 11 as the `imaging` optional extra, required only for the
-`convert` command. It must not be a hard runtime dependency.
+The `imaging` optional extra now carries Pillow in the working tree, and is required
+only for the `convert` command. It is not a hard runtime dependency.
 
 ## 7. Implementation Roadmap
 
-Phases 1–10 are complete. Phase 11 is the approved next phase.
+Phases 1–10 are recorded as complete. Phase 11 is implemented in the working tree;
+Phase 12 remains planned and needs explicit approval before work begins.
 
 ### Phase 1: Foundation — COMPLETE
 
@@ -174,15 +180,26 @@ Full film rendering and Print SCU remain future work.
 
 ### Phase 9: Image Factory — COMPLETE
 
-`make_secondary_capture(pixels)` producing valid Part 10 Secondary Capture objects
-from NumPy `uint8` arrays (grayscale and RGB). PNG/JPEG import via Pillow and
-synthetic test patterns remain for Phase 11.
+`make_secondary_capture(pixels)` produces Part 10 Secondary Capture objects from
+NumPy `uint8` arrays (grayscale and RGB) using synthetic patient defaults.
+
+**Current implementation note:** the later working-tree CLI adds Pillow-backed
+PNG/JPEG import (`convert`) and synthetic brightness-ramp generation
+(`send --size WxH`). These are test-image tools, not anonymization or a complete
+production image conversion pipeline. Driver/hardware print rendering remains a
+future proposal, separate from the experimental printer scaffold.
 
 ### Phase 10: Release Preparation — COMPLETE
 
 README and CHANGELOG updated; documentation reviewed.
 
-### Phase 11: CLI Toolkit — NEXT
+### Phase 11: CLI Toolkit — IMPLEMENTED IN WORKING TREE
+
+The four commands are available in the working tree: `inspect`, `convert`, `send`
+and `receive`. Optional extras are required where noted below. The original
+objective and overview are retained here; actual behavior and limits are defined
+by the [README](../README.md) and command help, not by the aspirational examples
+in the roadmap. No release has been published.
 
 **Objective:** Expose all library capabilities through a complete, intuitive CLI.
 
@@ -337,7 +354,7 @@ The following decisions remain relevant:
 2. **Qt package:** Prefer `PySide6-Essentials` unless a required component needs the full package.
 3. **Development dependencies:** Use one authoritative dependency source.
 4. **File-path persistence:** Keep absolute path persistence disabled by default; use hash-addressed history.
-5. **Networking dependency:** Keep `pynetdicom` optional until Phase 8.
+5. **Networking dependency:** Keep `pynetdicom` optional as the working-tree `networking` extra (originally proposed until Phase 8); core inspection does not require it.
 6. **Print Management scope:** Start with Basic Grayscale Print Management before adding color.
 7. **Network exposure:** Start with local-network testing and synthetic datasets.
 8. **HIS/RIS integration:** Defer HL7, FHIR and workflow integration until the DICOM core is stable.
@@ -384,22 +401,28 @@ Git safety:
 
 ## 13. Current Development Priorities
 
-**Phase 11: CLI Toolkit** is the approved next phase.
+**Phase 11: CLI Toolkit** is implemented in the working tree, not released. The
+original implementation checklist below is retained as history rather than as a
+current to-do list:
 
-Immediate work:
-
-1. Add `imaging` optional extra (`Pillow>=11,<13`) to `pyproject.toml`.
-2. Implement `inspect` subcommand (no new dependencies required).
-3. Implement `convert` subcommand (requires `imaging` extra).
-4. Implement `receive` subcommand (requires `networking` extra).
-5. Implement `send` subcommand (requires `networking` extra).
-6. Write comprehensive `--help` text with examples for every command.
-7. Add CLI tests covering all commands, failure paths and missing-extra errors.
+1. Add the optional `imaging` extra (originally proposed `Pillow>=11,<13`; current
+   project configuration is `Pillow>=11,<14`).
+2. Implement `inspect` (no new dependencies required).
+3. Implement `convert` (requires `imaging`).
+4. Implement `receive` (requires `networking`).
+5. Implement `send` (requires `networking`).
+6. Write `--help` with examples for every command.
+7. Add CLI tests covering commands, failure paths and missing-extra errors.
 8. Run the full test suite and quality checks.
-9. Update README with CLI usage examples.
+9. Rewrite the README as a usage and troubleshooting guide.
 10. Update CHANGELOG.
 11. Request approval before beginning Phase 12.
 
+This documentation update verified the earlier baseline of `351 passed, 1 skipped`
+(optional GUI skipped); it did not rerun the suite after rewriting documentation.
+Passing that baseline is not certification for external PACS use. Before Phase 12,
+obtain explicit review/approval for the expanded scope; do not begin it merely
+because the Phase 11 source is present.
+
 Phase 12 (Full GUI Wiring and Cross-Platform) must not begin until Phase 11 is
 complete, documented, reviewed and approved.
-

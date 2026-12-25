@@ -1,9 +1,15 @@
 # Architecture — DICOM Workstation Inspector
 
-Status: **Phase 0 target design, partially realised.** Phase 1 implemented only the
-package rename, CLI skeleton, error hierarchy, logging configuration, synthetic test
-factory and tooling. Everything else below is the target the implementation will grow
-into; components are introduced only when a phase needs them.
+Status: **original target design and rationale, retained as a historical record.**
+This is not the current capability or release reference. The
+[README](../README.md) and [CHANGELOG](../CHANGELOG.md) describe the working-tree
+implementation and its limits; [SECURITY_AND_PRIVACY.md](SECURITY_AND_PRIVACY.md)
+states current controls. Later components now exist, including optional
+uncompressed pixel decoding, validation profiles and reports, SQLite history,
+loopback-tested networking, Pillow-backed image conversion, CLI commands and an
+experimental PySide6 shell. Others below remain proposals. Treat directory trees,
+module names, interfaces and future guarantees as design intent unless a current
+document says otherwise.
 
 ## 1. Goals and constraints
 
@@ -16,7 +22,7 @@ into; components are introduced only when a phase needs them.
 - Stay a modular monolith. No plugin framework, no service layer framework, no async
   runtime. Plain Python objects and explicit interfaces.
 
-## 2. Repository layout (target)
+## 2. Repository layout (original target)
 
 The existing template layout (`src/` + `tests/` + `scripts/` + `docs/` + root config) is
 preserved. The package `src/my_project` is renamed to `src/dicom_inspector` in Phase 1.
@@ -113,7 +119,7 @@ Directory names are targets, not commitments to create empty packages now.
 | Validation rule identity | Stable string IDs namespaced by source, e.g. `BASE-ATTR-REQUIRED`, `IOD-SC-...`; each rule carries requirement type, severity, attribution and provenance (standard part/section or "application rule"). |
 | Validation result | `Finding`: rule ID, severity (Error/Warning/Info), requirement type (Mandatory/Conditional/Optional/Recommended/Application), description, affected attribute (tag + keyword, if any), explanation, suggested action (optional). `ValidationReport`: profile ID/version, rule-set edition, findings, counts. No global "DICOM compliant" verdict. |
 | Privacy boundary | Identifier values are classified in `core/privacy.py`. Logging, database persistence and report models accept only non-identifier fields by default. Revealing identifiers in the GUI is an explicit, session-scoped user action and is never exportable into reports. |
-| Configuration | Defaults in code; user settings stored in SQLite `settings` table and/or env vars (e.g. `DICOM_INSPECTOR_DB_PATH`, `DICOM_INSPECTOR_LOG_LEVEL`). No secrets required. |
+| Configuration | Original target: defaults in code, with settings in SQLite or environment variables. Currently `NetworkConfig` defaults in code, logging reads `DICOM_INSPECTOR_LOG_LEVEL`, and no database-path environment variable is implemented. No secrets required. |
 
 ## 6. Key design decisions and rationale
 
@@ -143,8 +149,11 @@ must not be reported as missing. A single "required tag list" would be wrong. Th
 - Rescale slope/intercept, Pixel Representation (signed vs unsigned), Bits Allocated/Stored,
   High Bit, MONOCHROME1 inversion, Samples per Pixel and multi-frame layout are handled in
   one tested module. Never guess a bit layout.
-- NumPy is the canonical decoded representation; Qt renders it. Pillow is not needed for
-  display and is not planned as a dependency.
+- The original target used NumPy as the canonical decoded representation with no
+  Pillow dependency. The current implementation uses native NumPy decoding and adds
+  Pillow only as the optional `imaging` extra for raster import in `convert`; it is
+  not needed for metadata inspection or native pixel decoding, and the GUI is still
+  a placeholder shell.
 - Explicit pixel-decoded size limits guard against decompression bombs.
 
 ### 6.3 Persistence uses stdlib SQLite
@@ -154,11 +163,15 @@ must not be reported as missing. A single "required tag list" would be wrong. Th
 - Schema version tracked with `PRAGMA user_version`; migrations are an ordered list of
   callables applied in a transaction. Opening a DB with a newer version than the app
   supports fails cleanly.
-- Planned tables: `inspections`, `imported_files`, `validation_runs`, `findings`,
-  `reports` (reference only), `settings`. File content and pixel data are never stored.
-- Persistence minimises identifiers: hashes, sizes, technical attributes and finding text
-  only. No PatientName/ID/BirthDate/AccessionNumber. Absolute paths are stored only if
-  the user enables location memory; otherwise history is hash-addressed.
+- Original target tables: `inspections`, `imported_files`, `validation_runs`,
+  `findings`, `reports` (reference only), `settings`. File content and pixel data
+  were never to be stored.
+- **Current schema version 1 instead has** `inspections`, `imported_files`
+  (inspection ID, SHA-256, size and load status), `findings` (inspection ID, rule ID,
+  severity, message and tag) and `settings`. It has no dedicated patient-identifier
+  columns and no path or location-memory setting. Do not treat this data model as a
+  guarantee that free-text finding messages or caller-supplied setting values are
+  anonymous. The current code has no separate migrations module yet.
 
 ### 6.4 Reports are privacy-preserving by construction
 
@@ -167,12 +180,19 @@ must not be reported as missing. A single "required tag list" would be wrong. Th
   value and no remote resources, scripts or file references.
 - Reports are exported only on explicit user action after preview.
 
-### 6.5 Networking (optional, last)
+### 6.5 Networking (optional, last) — original target and current limits
 
-- Entirely contained in `networking/`, shipped as an optional dependency extra.
-- Binds to `127.0.0.1` only by default, requires explicit configuration to start, never
-  auto-connects, refuses to transmit data from files not explicitly marked as synthetic
-  test data. Clearly labelled as a simulator. Not started before Phase 7 approval.
+The original design proposed that networking live in `networking/`, ship as an
+optional extra, bind only to `127.0.0.1`, require explicit startup, never
+auto-connect and accept only synthetic test data. The working tree has the optional
+extra and explicit starts/connections, but **not a synthetic-only data guard**:
+`send` transmits caller-selected Part 10 files, `convert` imports caller-selected
+PNG/JPEG, and library C-ECHO/C-STORE work with configured real endpoints when
+authorized. The library `NetworkConfig` defaults to loopback; the CLI `receive`
+defaults to `0.0.0.0`. There is no discovery, TLS, authentication or allowlist.
+The experimental printer scaffold is in `printer/`, not a finished print workflow.
+See [SECURITY_AND_PRIVACY.md](SECURITY_AND_PRIVACY.md) for actual controls; do not
+use this original target as a description of current behavior.
 
 ## 7. Logging
 
@@ -192,26 +212,27 @@ must not be reported as missing. A single "required tag list" would be wrong. Th
   real patients are ever committed.
 - Coverage target 80% (existing `fail_under = 80`) kept; module-specific expectations for
   the validation engine and image math are higher.
-- GUI tests use `pytest-qt` with `QT_QPA_PLATFORM=offscreen` locally and in CI; networked
-  tests (Phase 7 only) bind ephemeral ports on localhost.
+- Original GUI test proposal: `pytest-qt` and offscreen Qt. The current GUI is a
+  placeholder shell with optional offscreen smoke coverage, not a wired application;
+  see [TEST_STRATEGY.md](TEST_STRATEGY.md) and the README for current checks. Local
+  networking tests use ephemeral ports on loopback and synthetic datasets only.
 
 ## 9. Packaging and environment
 
 - Hatchling wheel target points at `src/dicom_inspector`.
-- Runtime dependencies declared with compatible ranges in `pyproject.toml`; a committed
-  lock file pins exact versions for reproducible installs (proposal: stop ignoring
-  `uv.lock`; the existing `.gitignore` currently excludes it — needs your decision).
-- Optional extras: `networking` (Phase 7). `dev` stays for contributors.
-- Python support: `requires-python >= 3.12`; CI matrix aligned with tested versions
-  (currently 3.12 and 3.13). Local default interpreter is 3.15, so the project venv must
-  be created explicitly with a supported interpreter.
+- Runtime dependencies declared with compatible ranges in `pyproject.toml`;
+  `uv.lock` is tracked and pins exact versions. The earlier plan to start tracking
+  the lock file is implemented.
+- Current optional extras: `networking` adds `pynetdicom` for network commands and
+  APIs; `imaging` adds Pillow for `convert`; `gui` adds `PySide6-Essentials` for the
+  placeholder shell. Development tools are in the `dev` dependency group.
+  `requirements*.txt` are hashed exports. Current runtime support declaration is
+  `requires-python >=3.12`; `make install-dev` selects Python 3.12 for `.venv`.
 
 ## 10. Docker's intended role
 
-The existing Docker assets are preserved but are not part of the desktop runtime:
-containers lack a desktop display and PySide6 wheels are large. Proposed use is a
-**headless CLI/QA image** (inspect/validate/report on mounted synthetic data, run tests)
-once the CLI exists. Until then the Dockerfile keeps building a non-root image whose
-command is updated with the rename; its limitation (no GUI) is documented in the README.
-GHCR publishing and release workflows already trigger on pushes/tags in the template and
-will not be activated or pushed by this project work without your explicit instruction.
+The original proposal was a headless CLI/QA container; desktop GUI support was not
+part of it. The CLI now exists in the working tree, but this documentation update
+did not build, run or revalidate the Docker assets. Do not treat a container image
+as a tested distribution on the strength of this historical proposal. No release,
+tag, push or publication workflow was triggered by this work.

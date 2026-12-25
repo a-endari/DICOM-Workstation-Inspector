@@ -1,7 +1,13 @@
 # Test Strategy — DICOM Workstation Inspector
 
-Status: **Phase 1 implemented tests are summarised in section 6; later-phase test
-plans are targets.** Nothing in a later-phase section should be read as already tested.
+Status: **historical test strategy, with the Phase 1 results preserved in section 6.**
+Later phases added headless tests for core validation, imaging, SQLite/report
+export, CLI and localhost synthetic C-ECHO/C-STORE. Optional extras and GUI tests
+are environment-dependent; absence of an optional dependency can skip its tests.
+The phase plans below are not proof of full coverage, current version pins or
+external interoperability. The [README](../README.md) and
+[CHANGELOG](../CHANGELOG.md) are the current implementation references; see
+[SECURITY_AND_PRIVACY.md](SECURITY_AND_PRIVACY.md) for limits.
 
 ## 1. Principles
 
@@ -11,9 +17,13 @@ plans are targets.** Nothing in a later-phase section should be read as already 
 - **Behaviour and failure paths.** A feature is covered by passing cases, boundary
   values and explicit failure outcomes, not only by the happy path.
 - **Fast and headless by default.** The core, CLI, database and report layers are
-  importable and testable without Qt. GUI tests run offscreen.
-- **Independent of the optional layers.** Networking (optional, deferred) is never
-  needed to run the default suite.
+  importable and testable without Qt. Optional GUI tests require PySide6 and a
+  display configured for offscreen use when applicable.
+- **Optional extras where needed.** Networking remains an optional install extra,
+  but in an environment with `pynetdicom` installed the default collection includes
+  synthetic loopback tests. Where the extra is absent, optional capabilities report
+  that it is missing. `imaging` tests likewise require Pillow; neither extra is
+  required for the base metadata and validation tests.
 
 ## 2. Tools and configuration
 
@@ -26,8 +36,10 @@ plans are targets.** Nothing in a later-phase section should be read as already 
 | mypy | 2.5.0 | Strict typing on `src/` |
 | pydicom / numpy | 3.0.2 / 2.5.5 | Runtime libraries exercised by the factory smoke tests |
 
-pytest-qt is intentionally absent until the GUI phase. Markers `slow` and `gui` are
-registered in `pyproject.toml`; unknown markers are errors.
+The table records Phase 1 versions; consult `pyproject.toml` and the lock for later
+constraints. The current shell's smoke test is gated by `DICOM_RUN_GUI_TESTS=1` and
+does not imply full GUI functionality. Markers `slow` and `gui` are registered in
+`pyproject.toml`; unknown markers are errors.
 
 ```bash
 .venv/bin/ruff check src tests
@@ -107,7 +119,7 @@ probe UID/DA/TM/DT boundaries, malformed File Meta and pixel values, test profil
 auto-selection and allow/deny configuration, and inject a throwing custom rule to
 confirm isolation and absence of raw exception values from findings.
 
-### Phase 4 — image processing (planned)
+### Phase 4 — image processing (historical plan; later implemented)
 
 - Exact expected arrays for signed and unsigned pixels, Bits Stored/High Bit,
   rescale slope and intercept, MONOCHROME1/2, window edges, RGB planar configuration
@@ -115,7 +127,7 @@ confirm isolation and absence of raw exception values from findings.
 - Unsupported syntaxes name the syntax and missing codec; malformed dimensions and
   decoded-size limits fail explicitly.
 
-### Phase 5 — database and reporting (planned)
+### Phase 5 — database and reporting (historical plan; later implemented)
 
 - CRUD and persistence across reopen, parameterised queries, locked/corrupt path
   errors, foreign keys enabled.
@@ -125,14 +137,14 @@ confirm isolation and absence of raw exception values from findings.
 - Privacy tests: hostile values are escaped in HTML; outputs contain no identifiers;
   optional history is off unless enabled.
 
-### Phase 6 — GUI (planned)
+### Phase 6 — GUI (historical plan; placeholder shell only)
 
 `pytest-qt` under `QT_QPA_PLATFORM=offscreen`: navigation, importing a synthetic
 temporary folder, metadata masking, findings display, error dialog path, worker
 completion and cancellation. Manual smoke runs use synthetic files only and are
 documented in the phase report.
 
-### Phase 7 — networking simulation (optional, only if approved)
+### Phase 7 — networking simulation (historical plan; optional extras)
 
 Localhost and ephemeral ports only, synthetic data only, explicit configuration to
 start or connect, labelled as simulation. Not part of default dependency installs.
@@ -144,8 +156,9 @@ start or connect, labelled as simulation. Not part of default dependency install
   from one matrix entry, and smoke-tests the installed console script. Workflows were
   updated but **not executed** during Phase 1; no remote is configured and nothing
   was pushed or triggered.
-- Markers such as `gui` or `slow` allow later optional tests to be deselected when
-  their tools are absent. No such tests exist in Phase 1.
+- Original Phase 1 note: markers such as `gui` or `slow` allow later optional tests
+  to be deselected when their tools are absent; no such tests existed in Phase 1.
+  Later work added an optional `gui` smoke test and optional-extra CLI tests.
 
 ## 6. Actual Phase 1 results (recorded from local runs on 2026-12-19)
 
